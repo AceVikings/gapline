@@ -1,0 +1,50 @@
+name: backend
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'shared/**', '.github/workflows/backend.yml']
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: us-east-1
+  ECR_REPO: gapline-backend
+  INSTANCE_ID: INSTANCE_ID
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::000000000000:role/gapline-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-qemu-action@v3
+        with: { platforms: arm64 }
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push (arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO }}:${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Deploy to EC2 via SSM
+        run: |
+          IMAGE="${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO }}:${{ github.sha }}"
+          CID=$(aws ssm send-command --instance-ids $INSTANCE_ID --document-name AWS-RunShellScript \
+            --parameters "commands=[\"/opt/gapline/deploy.sh $IMAGE\"]" --query Command.CommandId --output text)
+          for i in $(seq 1 60); do
+            S=$(aws ssm get-command-invocation --command-id $CID --instance-id $INSTANCE_ID --query Status --output text || true)
+            case "$S" in Success) echo deployed; exit 0;; Failed|Cancelled|TimedOut) aws ssm get-command-invocation --command-id $CID --instance-id $INSTANCE_ID --query '[StandardOutputContent,StandardErrorContent]' --output text; exit 1;; esac
+            sleep 5
+          done
+          echo timeout; exit 1
