@@ -2,3 +2,8 @@ overrides:
   ws@7: 7.5.14
   react-remove-scroll-bar: 2.3.8
   lru-cache@11: 11.5.4
+# optional native speedups; JS fallbacks are used instead
+allowBuilds:
+  bufferutil: false
+  keccak: false
+  utf-8-validate: false
