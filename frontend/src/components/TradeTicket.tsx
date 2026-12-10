@@ -5,7 +5,7 @@ import { fmt6, parseUnits6, pct, usd } from '../lib/format'
 import { parseError } from '../lib/errors'
 import type { MarketDetail } from '../lib/types'
 import { ApproveButton } from './Approve'
-import { GateBar, TxStatus } from './ui'
+import { TxStatus } from './ui'
 
 interface Quote { amount: bigint; fee: bigint; err?: string }
 
@@ -82,7 +82,6 @@ export function TradeTicket({
   return (
     <div className="hair rounded-[40px] p-8" id="trade">
       <div className="mono muted mb-6">Trade ticket</div>
-      <GateBar />
       <div className="mb-6 flex gap-2" role="tablist">
         {(['buy', 'sell'] as const).map((s) => (
           <button key={s} role="tab" aria-selected={side === s} className={`chip mono-sm ${side === s ? 'on' : ''}`} onClick={() => setSide(s)}>{s}</button>

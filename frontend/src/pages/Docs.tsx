@@ -4,7 +4,7 @@ import { TermsBlock } from '../components/Terms'
 const SECTIONS: [string, string, React.ReactNode][] = [
   ['market', 'Market design', (
     <>
-      <p>For every listed stock and every weekend, holiday or flagged-event close, Gapline runs one Gap Market on the opening gap: open price divided by last close, minus one. The gap falls into one of 21 buckets, fine near zero and wide in the tails, out to ±20%. Bucket edges are scaled by the stock's volatility class so each bucket carries real probability.</p>
+      <p>For every listed stock and every weeknight, weekend, holiday or flagged-event close, Gapline runs one Gap Market on the opening gap: open price divided by last close, minus one. The gap falls into one of 21 buckets, fine near zero and wide in the tails, out to ±20%. Bucket edges are scaled by the stock's volatility class so each bucket carries real probability.</p>
       <p>Positions are ERC-1155 tokens paying 1 USDC per share if their bucket wins. Prices come from an LMSR market maker, so a price is the crowd's probability. Fees are 0.5%, rising to at most 2% on the side of an event market that already carries a one-sided imbalance.</p>
       <h3>Tail Ladder</h3>
       <p>The two tail buckets are bundles. They split 1:1 into three fully collateralised leaves (−30…−20, −50…−30, ≤ −50 on the downside, mirrored upside) and merge back. The ladder opens by rule on earnings names, or whenever a tail price reaches 1%, so the 1-in-100 loss is never censored at −20%.</p>
@@ -31,7 +31,7 @@ const SECTIONS: [string, string, React.ReactNode][] = [
   )],
   ['vaults', 'Vaults', (
     <>
-      <p>The Utility Vault is a treasury-funded public good that runs ordinary weekend and holiday markets. The Event Vault is the LP product backing earnings markets; the protocol takes 20% of its fees. A first-loss tranche sits alongside LP capital and absorbs the first losses.</p>
+      <p>The Utility Vault is a treasury-funded public good that runs ordinary overnight, weekend and holiday markets. The Event Vault is the LP product backing earnings markets; the protocol takes 20% of its fees. A first-loss tranche sits alongside LP capital and absorbs the first losses.</p>
       <p>Per-market loss is bounded by b·ln(21), and the sum over all open markets is capped at 25% of vault TVL, so the published worst weekend is −25%. Two APRs are shown: the economic APR (LPs bear modelled losses) and the cash APR (first-loss shields LPs for the first events). Withdrawals queue and pay after the next settlement.</p>
     </>
   )],

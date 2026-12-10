@@ -63,7 +63,7 @@ function GuardDiagram() {
 }
 
 const steps = [
-  { n: '01', t: 'The market closes', d: 'Friday at 4pm Eastern the last official price is locked in. Over the weekend the stock cannot trade, but news keeps arriving.' },
+  { n: '01', t: 'The market closes', d: 'At 4pm Eastern the last official price is locked in. Overnight, or all weekend, the stock cannot trade, but news keeps arriving.' },
   { n: '02', t: 'A gap market opens', d: 'We open one market for that closed stretch, with 21 possible sizes for the jump at the next open. Prices start from a volatility model and move as people trade.' },
   { n: '03', t: 'You trade or protect', d: 'Buy the bucket you think will win, or buy Guard on a stock you hold. Everything is in USDC from your own wallet, and you can sell back before trading freezes.' },
   { n: '04', t: 'Open price is reported', d: 'Three independent data sources report Monday\'s official open. A 20-minute window lets anyone challenge it, then the market settles.' },
@@ -93,7 +93,7 @@ export function Explainer() {
 
       <section className="mx-auto max-w-6xl px-6 pb-24 md:px-12" aria-labelledby="how-title">
         <div className="mono muted">How it works</div>
-        <h2 id="how-title" className="display m-0 mt-4 text-[clamp(40px,6vw,80px)]">Five steps, one weekend.</h2>
+        <h2 id="how-title" className="display m-0 mt-4 text-[clamp(40px,6vw,80px)]">Five steps, one night.</h2>
         <ol className="m-0 mt-12 list-none p-0">
           {steps.map((s, i) => (
             <Reveal as="li" key={s.n} delay={i * 60}>

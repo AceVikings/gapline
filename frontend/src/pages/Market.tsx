@@ -7,6 +7,8 @@ import { gaplineAbi } from '../lib/contracts'
 import { FanChart, HistoryLine } from '../components/Charts'
 import { OrderBook } from '../components/OrderBook'
 import { TradeTicket } from '../components/TradeTicket'
+import { QuickBet } from '../components/QuickBet'
+import { GetStarted } from '../components/GetStarted'
 import { GuardPanel } from '../components/GuardPanel'
 import { RoundCard } from '../components/Round'
 import { Countdown, ErrorState, Spinner, Stat, TxStatus } from '../components/ui'
@@ -91,6 +93,9 @@ export default function Market() {
         <Stat label="ES99 (lower bound)" value={`${gap(-Math.abs(Number(s.es99)))}`} sub="mean loss below VaO99" />
         <Stat label="Depth / volume" value={<span className="text-2xl">{usd(m.bUsd, 0)} · {usd(m.volumeUsd, 0)}</span>} sub={`${m.traders} traders${m.lastTradeAt ? ' · last ' + ago(m.lastTradeAt, now) : ''}`} />
       </section>
+
+      <div className="mt-12"><GetStarted /></div>
+      <QuickBet market={m} outcome={outcome} setOutcome={setOutcome} balance={balance} allowance={allowance} refresh={refresh} />
 
       <section className="mt-16" aria-label="Implied distribution">
         <div className="mono muted mb-4">Implied distribution of the open (click a bar to trade it)</div>

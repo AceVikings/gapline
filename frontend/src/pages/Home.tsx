@@ -85,7 +85,7 @@ export default function Home() {
       <section aria-label="Live markets" className="marquee overflow-hidden py-12">
         {loading && !data && <div className="px-6 md:px-12"><Spinner label="Loading markets" /></div>}
         {error && !data && <div className="px-6 md:px-12"><ErrorState message={error} onRetry={reload} /></div>}
-        {data && list.length === 0 && <div className="px-6 md:px-12"><Empty>No market is trading right now. A new gap market opens at each market close (weekends and holidays), and settles at the next open.</Empty></div>}
+        {data && list.length === 0 && <div className="px-6 md:px-12"><Empty>No market is trading right now. A new gap market opens a couple of minutes after each market close, every weeknight and every weekend, and settles at the next open.</Empty></div>}
         {list.length > 0 && (
           <div className="marquee-track">
             {[0, 1].map((k) => (
