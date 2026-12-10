@@ -1,3 +1,4 @@
+import { Explainer } from '../components/Explainer'
 import { Link } from 'react-router-dom'
 import { SplitChars, Reveal } from '../components/Reveal'
 import { MiniFan } from '../components/Charts'
@@ -73,7 +74,7 @@ export default function Home() {
           <SplitChars text="it open?" delay={450} />
         </h1>
         <p className="fade-in mt-8 max-w-2xl text-2xl text-[#525252]" style={{ animationDelay: '1100ms', lineHeight: 1.3 }}>
-          Stocks trade onchain around the clock. The real market does not. Gapline prices the gap.
+          Stocks close every evening and every weekend, but news doesn't. Gapline is a market on how far a stock will jump at its next open, with protection for holders who don't want to find out the hard way.
         </p>
         <div className="fade-in mt-10 flex gap-4" style={{ animationDelay: '1300ms' }}>
           <a className="btn" href="#markets">Live markets</a>
@@ -84,7 +85,7 @@ export default function Home() {
       <section aria-label="Live markets" className="marquee overflow-hidden py-12">
         {loading && !data && <div className="px-6 md:px-12"><Spinner label="Loading markets" /></div>}
         {error && !data && <div className="px-6 md:px-12"><ErrorState message={error} onRetry={reload} /></div>}
-        {data && list.length === 0 && <div className="px-6 md:px-12"><Empty>No market is trading right now. The next one opens at the next market close.</Empty></div>}
+        {data && list.length === 0 && <div className="px-6 md:px-12"><Empty>No market is trading right now. A new gap market opens at each market close (weekends and holidays), and settles at the next open.</Empty></div>}
         {list.length > 0 && (
           <div className="marquee-track">
             {[0, 1].map((k) => (
@@ -95,6 +96,8 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      <Explainer />
 
       <section className="mx-auto max-w-5xl px-6 py-32 text-center md:px-12">
         <Reveal>
