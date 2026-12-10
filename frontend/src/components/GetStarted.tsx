@@ -35,7 +35,7 @@ export function GetStarted() {
   const attestOk = app.attested && !app.onchainBlocked
   if (app.ready && hasUsdc && !lowGas) return null
   // geo / screening problems are not something the user can fix with a click: show the plain message
-  if (onChain && (app.step === 'geo' || app.step === 'screen')) return <GateBar />
+  if (onChain && (app.step === 'geo' || (app.step === 'screen' && app.screen !== 'checking'))) return <GateBar />
 
   const busy = (s: { phase: string }) => s.phase === 'signing' || s.phase === 'pending'
   const rows = [

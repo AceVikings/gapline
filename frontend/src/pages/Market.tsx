@@ -83,6 +83,9 @@ export default function Market() {
         </div>
       </div>
 
+      <div className="mt-12"><GetStarted /></div>
+      <QuickBet market={m} outcome={outcome} setOutcome={setOutcome} balance={balance} allowance={allowance} refresh={refresh} />
+
       <section className="mt-16 grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-4" aria-label="Shadow Price">
         <Stat label="Last close" value={px(m.lastClose)} sub={dt(m.closeTime)} />
         <Stat label="E[open]" value={px(s.expected)} sub={gap(s.expectedGap)} />
@@ -93,9 +96,6 @@ export default function Market() {
         <Stat label="ES99 (lower bound)" value={`${gap(-Math.abs(Number(s.es99)))}`} sub="mean loss below VaO99" />
         <Stat label="Depth / volume" value={<span className="text-2xl">{usd(m.bUsd, 0)} · {usd(m.volumeUsd, 0)}</span>} sub={`${m.traders} traders${m.lastTradeAt ? ' · last ' + ago(m.lastTradeAt, now) : ''}`} />
       </section>
-
-      <div className="mt-12"><GetStarted /></div>
-      <QuickBet market={m} outcome={outcome} setOutcome={setOutcome} balance={balance} allowance={allowance} refresh={refresh} />
 
       <section className="mt-16" aria-label="Implied distribution">
         <div className="mono muted mb-4">Implied distribution of the open (click a bar to trade it)</div>

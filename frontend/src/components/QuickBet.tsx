@@ -22,11 +22,11 @@ export function QuickBet({ market, outcome, setOutcome, balance, allowance, refr
   const buyTx = useTx(refresh)
   const trading = market.state === 'trading' && now < market.freezeAt
 
-  // the nine most likely ranges around the centre, in left-to-right order
-  const options = useMemo(() => {
-    const top = [...market.buckets].sort((a, b) => b.price - a.price).slice(0, 7)
-    return top.sort((a, b) => a.index - b.index)
-  }, [market.buckets])
+  // a stable row, left to right: big drop, the nine buckets around zero, big jump (prices move, the cards do not)
+  const options = useMemo(
+    () => market.buckets.filter((b) => b.index === 0 || b.index === 20 || (b.index >= 6 && b.index <= 14)).sort((a, b) => a.index - b.index),
+    [market.buckets],
+  )
   const cur = market.buckets.find((b) => b.index === outcome)
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export function QuickBet({ market, outcome, setOutcome, balance, allowance, refr
       <div className="mono muted mb-2">Place a bet</div>
       <h2 className="m-0 text-3xl font-bold tracking-tighter">Where will {market.ticker} open?</h2>
       <p className="muted mt-2 max-w-2xl">Pick the range you think it lands in. If it opens there you are paid $1 per share, otherwise nothing. The price shown is the crowd's chance.</p>
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7" role="radiogroup" aria-label="Opening range">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" role="radiogroup" aria-label="Opening range">
         {options.map((b) => (
           <button key={b.index} role="radio" aria-checked={outcome === b.index} onClick={() => setOutcome(b.index)}
             className={`rounded-3xl border border-black p-4 text-left transition-colors ${outcome === b.index ? 'bg-black text-white' : 'hover:bg-[#f4f4f4]'}`}>
