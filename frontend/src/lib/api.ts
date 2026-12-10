@@ -55,6 +55,7 @@ export const api = {
   rounds: (status?: string) => req<OracleRound[]>('/api/oracle/rounds' + q({ status })),
   resolvers: () => req<Resolver[]>('/api/resolvers'),
   scoreboard: () => req<Scoreboard>('/api/scoreboard'),
+  nextMarket: () => req<{ kind: string; closeTime: number; openTime: number; marketsOpenAt: number } | null>('/api/next-market'),
   faucetInfo: () => req<FaucetInfo>('/api/faucet-info'),
   screen: (address: string) =>
     req<{ allowed: boolean; reason?: string }>('/api/screen', {

@@ -4,7 +4,9 @@ import { SplitChars, Reveal } from '../components/Reveal'
 import { MiniFan } from '../components/Charts'
 import { Arrow, Countdown, Empty, ErrorState, SectionTitle, Spinner } from '../components/ui'
 import { useLiveMarkets } from '../lib/hooks'
-import { frac, gap, px } from '../lib/format'
+import { frac, gap, px, dt } from '../lib/format'
+import { api } from '../lib/api'
+import { useAsync, useNow } from '../state/app'
 import type { MarketDetail } from '../lib/types'
 
 const RADII = ['100px 0 0 0', '0 100px 0 40px', '40px']
@@ -32,6 +34,21 @@ function MarqueeCard({ m, i }: { m: MarketDetail; i: number }) {
         </div>
       </div>
     </Link>
+  )
+}
+
+function NextMarket() {
+  const { data } = useAsync(() => api.nextMarket(), [], 60000)
+  const now = useNow()
+  if (!data) return <Empty>No market is trading right now. A new one opens a couple of minutes after each market close.</Empty>
+  const when = Math.max(0, data.marketsOpenAt - now)
+  return (
+    <div className="hair rounded-[32px] p-8">
+      <div className="mono muted mb-2">Next market</div>
+      <div className="text-3xl font-bold tracking-tighter">{data.kind === 'overnight' ? 'Tonight' : data.kind === 'weekend' ? 'This weekend' : 'Holiday'}: {dt(data.closeTime)} close → {dt(data.openTime)} open</div>
+      <p className="muted mt-3 max-w-xl">{when > 0 ? 'Markets for every listed stock open about two minutes after the close, once the closing price is confirmed.' : 'The close price is being confirmed. Markets appear here in a moment.'}</p>
+      <div className="num mt-4 text-5xl font-bold tracking-tighter">{when > 0 ? <Countdown to={data.marketsOpenAt} done="opening…" /> : 'opening…'}</div>
+    </div>
   )
 }
 
@@ -85,7 +102,7 @@ export default function Home() {
       <section aria-label="Live markets" className="marquee overflow-hidden py-12">
         {loading && !data && <div className="px-6 md:px-12"><Spinner label="Loading markets" /></div>}
         {error && !data && <div className="px-6 md:px-12"><ErrorState message={error} onRetry={reload} /></div>}
-        {data && list.length === 0 && <div className="px-6 md:px-12"><Empty>No market is trading right now. A new gap market opens a couple of minutes after each market close, every weeknight and every weekend, and settles at the next open.</Empty></div>}
+        {data && list.length === 0 && <div className="px-6 md:px-12"><NextMarket /></div>}
         {list.length > 0 && (
           <div className="marquee-track">
             {[0, 1].map((k) => (
@@ -116,7 +133,7 @@ export default function Home() {
         <SectionTitle kicker="Trading now">Markets</SectionTitle>
         {loading && !data && <Spinner />}
         {error && !data && <ErrorState message={error} onRetry={reload} />}
-        {data && list.length === 0 && <Empty>No open markets.</Empty>}
+        {data && list.length === 0 && <p className="muted m-0">Markets show up here as soon as they open.</p>}
         <div className="grid grid-cols-1 gap-x-8 gap-y-16 md:grid-cols-2">
           {list.map((m) => <GridItem key={m.id} m={m} />)}
         </div>

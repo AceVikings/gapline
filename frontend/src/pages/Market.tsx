@@ -84,17 +84,26 @@ export default function Market() {
       </div>
 
       <div className="mt-12"><GetStarted /></div>
-      <QuickBet market={m} outcome={outcome} setOutcome={setOutcome} balance={balance} allowance={allowance} refresh={refresh} />
+      <QuickBet market={m} outcome={outcome} setOutcome={setOutcome} balance={balance} allowance={allowance} refresh={refresh} holdings={holdings} />
 
-      <section className="mt-16 grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-4" aria-label="Shadow Price">
-        <Stat label="Last close" value={px(m.lastClose)} sub={dt(m.closeTime)} />
-        <Stat label="E[open]" value={px(s.expected)} sub={gap(s.expectedGap)} />
-        <Stat label="80% band" value={<span className="text-2xl">{px(s.low80)} – {px(s.high80)}</span>} />
-        <Stat label="Confidence" value={`${s.confidence}`} sub={s.censored ? 'censored: P(gap ≤ −50%) ≥ 1%' : 'of 100'} />
-        <Stat label="VaO95" value={gap(s.vao95)} />
-        <Stat label="VaO99" value={gap(s.vao99)} />
-        <Stat label="ES99 (lower bound)" value={`${gap(-Math.abs(Number(s.es99)))}`} sub="mean loss below VaO99" />
-        <Stat label="Depth / volume" value={<span className="text-2xl">{usd(m.bUsd, 0)} · {usd(m.volumeUsd, 0)}</span>} sub={`${m.traders} traders${m.lastTradeAt ? ' · last ' + ago(m.lastTradeAt, now) : ''}`} />
+      <section className="mt-16" aria-label="Shadow Price">
+        <div className="mono muted mb-4">What the crowd expects</div>
+        <div className="grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-4">
+          <Stat label="Last close" value={px(m.lastClose)} sub={dt(m.closeTime)} />
+          <Stat label="Expected open" value={px(s.expected)} sub={gap(s.expectedGap)} />
+          <Stat label="Likely range (80%)" value={<span className="text-2xl">{px(s.low80)} – {px(s.high80)}</span>} />
+          <Stat label="Money in the market" value={<span className="text-2xl">{usd(m.volumeUsd, 0)}</span>} sub={`${m.traders} traders${m.lastTradeAt ? ' · last ' + ago(m.lastTradeAt, now) : ''}`} />
+        </div>
+        <details className="mt-8">
+          <summary className="mono muted cursor-pointer">Advanced risk numbers</summary>
+          <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-4">
+            <Stat label="VaO95" value={gap(s.vao95)} sub="95% of the time the gap is no worse than this" />
+            <Stat label="VaO99" value={gap(s.vao99)} sub="99% of the time" />
+            <Stat label="ES99 (lower bound)" value={`${gap(-Math.abs(Number(s.es99)))}`} sub="average loss in the worst 1%" />
+            <Stat label="Model confidence" value={`${s.confidence}`} sub={s.censored ? 'censored: P(gap ≤ −50%) ≥ 1%' : 'of 100'} />
+            <Stat label="Market depth" value={<span className="text-2xl">{usd(m.bUsd, 0)}</span>} sub="bigger means prices move less per trade" />
+          </div>
+        </details>
       </section>
 
       <section className="mt-16" aria-label="Implied distribution">

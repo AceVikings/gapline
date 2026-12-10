@@ -10,8 +10,8 @@ const STAKES = [5, 10, 25, 50]
 const DEAD = '0x000000000000000000000000000000000000dEaD' as const
 
 /** The shortest path to a bet: pick where you think the stock opens, pick a stake, one button. */
-export function QuickBet({ market, outcome, setOutcome, balance, allowance, refresh }: {
-  market: MarketDetail; outcome: number; setOutcome: (o: number) => void; balance: bigint; allowance: bigint; refresh: () => void
+export function QuickBet({ market, outcome, setOutcome, balance, allowance, refresh, holdings }: {
+  holdings: Record<number, bigint>; market: MarketDetail; outcome: number; setOutcome: (o: number) => void; balance: bigint; allowance: bigint; refresh: () => void
 }) {
   const app = useApp()
   const now = useNow()
@@ -97,7 +97,36 @@ export function QuickBet({ market, outcome, setOutcome, balance, allowance, refr
       </div>
       {short && <p className="mono-sm mt-3">Your USDC balance is below this stake. Use the Get started list to claim test USDC.</p>}
       {step && <p className="mono-sm mt-3">{step}</p>}
+      <Positions market={market} holdings={holdings} refresh={refresh} trading={trading} />
       <TxStatus state={approveTx.state.phase === 'failed' ? approveTx.state : buyTx.state} onClose={() => { approveTx.reset(); buyTx.reset() }} />
+    </div>
+  )
+}
+
+function Positions({ market, holdings, refresh, trading }: { market: MarketDetail; holdings: Record<number, bigint>; refresh: () => void; trading: boolean }) {
+  const app = useApp()
+  const tx = useTx(refresh)
+  const rows = Object.entries(holdings).map(([o, v]) => ({ o: Number(o), v }))
+  if (!rows.length) return null
+  const label = (o: number) => (o > 20 ? `${market.leaves.find((l) => l.index === o)?.label ?? 'tail'} (ladder)` : market.buckets.find((b) => b.index === o)?.label ?? String(o))
+  const busy = tx.state.phase === 'signing' || tx.state.phase === 'pending'
+  const sellAll = async (o: number, v: bigint) => {
+    try {
+      const r = await app.publicClient!.simulateContract({ address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'sell', args: [BigInt(market.id), o, v, 0n], account: app.account! })
+      const [proceeds, fee] = r.result as [bigint, bigint]
+      const minOut = ((proceeds - fee) * 99n) / 100n
+      await tx.run('Sell position', { address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'sell', args: [BigInt(market.id), o, v, minOut] })
+    } catch (e) { void e }
+  }
+  return (
+    <div className="hair-t mt-8 pt-6">
+      <div className="mono muted mb-3">Your bets in this market</div>
+      {rows.map(({ o, v }) => (
+        <div key={o} className="flex flex-wrap items-center justify-between gap-3 py-2">
+          <div className="num">You hold <b>{(Number(v) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}</b> shares of <b>{label(o)}</b>. Pays <b>{usd(Number(v) / 1e6)}</b> if it opens there.</div>
+          {trading && <button className="btn sm ghost" disabled={busy} onClick={() => sellAll(o, v)}>{busy ? 'Selling…' : 'Sell all'}</button>}
+        </div>
+      ))}
     </div>
   )
 }

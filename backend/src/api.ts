@@ -8,6 +8,7 @@ import { stocks, byTicker } from './stocks.js'
 import { bucketBounds, leafBounds, bucketOfGap, edgePpm } from './gaps.js'
 import { buildPrior, gapSigma } from './prior.js'
 import { roundKey, now } from './util.js'
+import { boundaries } from './calendar.js'
 
 ;(BigInt.prototype as any).toJSON = function () { return this.toString() }
 const KIND = ['weekend', 'holiday', 'earnings', 'macro', 'overnight'] as const
@@ -36,6 +37,12 @@ export async function buildApi() {
   }))
 
   app.get('/api/stocks', async () => stocks.map(({ ticker, name, volClass, scalePpm, pythFeedId, stockId }) => ({ ticker, name, volClass, scalePpm, pythFeedId, stockId })))
+  // the next session close that will get a market: lets the site say when to come back
+  app.get('/api/next-market', async () => {
+    const t = now()
+    const b = boundaries(t, 8 * 86400, 0).find((x) => x.closeTime + 600 > t)
+    return b ? { kind: b.kind, closeTime: b.closeTime, openTime: b.openTime, marketsOpenAt: b.closeTime + 120 } : null
+  })
   app.get('/api/faucet-info', async () => ({ usdc: dep.usdc, amount: 10000, cooldownSeconds: 86400 }))
 
   // ------------------------------------------------------------------ markets
