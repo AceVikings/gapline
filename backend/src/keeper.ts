@@ -52,8 +52,9 @@ export function startKeeper() {
     let vaultId = 0, surcharge = false, depthMul = 1, earnings = false
     if (b.kind === 'overnight') {
       const f = flagFor(await flags(stocks.map((x) => x.ticker)), s.ticker, b.closeDate, b.openDate)
-      if (!f) return // unflagged weekday overnights are v1.1
-      if (f.kind === 'earnings') { kind = 2; vaultId = 1; surcharge = true; earnings = true } else { kind = 3; vaultId = 0; surcharge = true; depthMul = 0.5 }
+      // unflagged weekday overnights trade as plain overnight markets (kind 4): Utility vault, no surcharge, half depth
+      if (!f) { kind = 4; vaultId = 0; depthMul = 0.5 }
+      else if (f.kind === 'earnings') { kind = 2; vaultId = 1; surcharge = true; earnings = true } else { kind = 3; vaultId = 0; surcharge = true; depthMul = 0.5 }
     }
     const closeKey = roundKey(s.stockId, b.closeTime, 0)
     let r: Awaited<ReturnType<typeof round>> = await round(closeKey)

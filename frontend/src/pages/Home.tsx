@@ -9,7 +9,7 @@ import type { MarketDetail } from '../lib/types'
 
 const RADII = ['100px 0 0 0', '0 100px 0 40px', '40px']
 const PADS = ['56px 24px 24px 44px', '52px 48px 40px 36px', '36px 28px 28px 28px']
-const kindLabel = (m: MarketDetail) => (m.kind === 'earnings' ? 'Earnings' : m.kind === 'macro' ? 'Macro' : m.kind === 'holiday' ? 'Holiday' : 'Weekend')
+const kindLabel = (m: MarketDetail) => (m.kind === 'earnings' ? 'Earnings' : m.kind === 'macro' ? 'Macro' : m.kind === 'holiday' ? 'Holiday' : m.kind === 'overnight' ? 'Overnight' : 'Weekend')
 
 function MarqueeCard({ m, i }: { m: MarketDetail; i: number }) {
   return (

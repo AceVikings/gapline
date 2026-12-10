@@ -10,7 +10,7 @@ import { buildPrior, gapSigma } from './prior.js'
 import { roundKey, now } from './util.js'
 
 ;(BigInt.prototype as any).toJSON = function () { return this.toString() }
-const KIND = ['weekend', 'holiday', 'earnings', 'macro'] as const
+const KIND = ['weekend', 'holiday', 'earnings', 'macro', 'overnight'] as const
 const STATE = ['trading', 'settled', 'void'] as const
 const ROUND = ['open', 'proposed', 'disputed', 'final', 'void'] as const
 const usd = (x: bigint | number | string) => Number(x) / 1e6

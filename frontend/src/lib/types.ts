@@ -42,7 +42,7 @@ export interface MarketSummary {
   stockId: string
   vaultId: 0 | 1
   vaultName: 'Utility' | 'Event'
-  kind: 'weekend' | 'holiday' | 'earnings' | 'macro'
+  kind: 'weekend' | 'holiday' | 'earnings' | 'macro' | 'overnight'
   surcharge: boolean
   state: MarketState
   closeTime: number

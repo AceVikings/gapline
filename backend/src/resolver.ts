@@ -30,8 +30,6 @@ export function startResolvers() {
                 pub.readContract({ ...orc, functionName: 'roundInfo', args: [key] }).then((r: any) => Number(r[0])),
               ])
               if (done || status !== 0) continue
-              // only report rounds that someone is waiting on: flagged boundaries already have a market or are weekends/holidays
-              if (b.kind === 'overnight' && !(await hasMarketOrFlag(s.ticker, b.closeTime))) continue
               const date = kind === 0 ? b.closeDate : b.openDate
               const price = await src.get(s.ticker, date, kind === 0 ? 'close' : 'open')
               if (!price) continue
@@ -49,14 +47,4 @@ export function startResolvers() {
   void dep
 }
 
-import { q } from './db.js'
-import { flags, flagFor } from './events.js'
-import { ymd } from './calendar.js'
-async function hasMarketOrFlag(ticker: string, closeTime: number) {
-  const r = await q('select 1 from markets where ticker=$1 and close_time=$2', [ticker, closeTime])
-  if (r.length) return true
-  const f = await flags(stocks.map((s) => s.ticker))
-  const d = ymd(new Date(closeTime * 1000))
-  return !!f.find((x) => (x.kind === 'macro' || x.ticker === ticker) && x.date >= d)
-}
 export type { Hex }
