@@ -28,5 +28,10 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
+  },
+  "overrides": {
+    "ws": "7.5.14",
+    "react-remove-scroll-bar": "2.3.8",
+    "lru-cache": "11.5.4"
   }
 }
