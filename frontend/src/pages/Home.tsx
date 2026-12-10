@@ -7,26 +7,27 @@ import { frac, gap, px } from '../lib/format'
 import type { MarketDetail } from '../lib/types'
 
 const RADII = ['100px 0 0 0', '0 100px 0 40px', '40px']
+const PADS = ['56px 24px 24px 44px', '52px 48px 40px 36px', '36px 28px 28px 28px']
 const kindLabel = (m: MarketDetail) => (m.kind === 'earnings' ? 'Earnings' : m.kind === 'macro' ? 'Macro' : m.kind === 'holiday' ? 'Holiday' : 'Weekend')
 
 function MarqueeCard({ m, i }: { m: MarketDetail; i: number }) {
   return (
     <Link
       to={`/market/${m.id}`}
-      className="gs-host relative mx-3 flex shrink-0 flex-col justify-between overflow-hidden bg-[#f4f4f4] p-6"
-      style={{ width: 'clamp(220px, 22vw, 300px)', aspectRatio: '5 / 7', borderRadius: RADII[i % 3] }}
+      className="gs-host relative mx-3 flex shrink-0 flex-col justify-between overflow-hidden bg-[#f4f4f4]"
+      style={{ width: 'clamp(220px, 22vw, 300px)', aspectRatio: '5 / 7', borderRadius: RADII[i % 3], padding: PADS[i % 3] }}
     >
       <div className="flex items-start justify-between">
-        <span className="mono">{m.kind === 'weekend' ? 'Weekend' : kindLabel(m)}</span>
+        <span className="mono"><span className="accent">●</span> {m.kind === 'weekend' ? 'Weekend' : kindLabel(m)}</span>
         <Arrow className="opacity-60" />
       </div>
-      <div className="gs flex-1 py-6">
+      <div className="chart flex-1 py-6">
         <MiniFan market={m} className="h-full w-full text-black" />
       </div>
       <div>
         <div className="display text-5xl">{m.ticker}</div>
         <div className="mono mt-2 flex justify-between">
-          <span>E[open]</span><span className="num">{gap(m.shadow.expectedGap)}</span>
+          <span>E[open]</span><span className="num accent">{gap(m.shadow.expectedGap)}</span>
         </div>
       </div>
     </Link>
@@ -38,11 +39,11 @@ function GridItem({ m }: { m: MarketDetail }) {
   return (
     <Link to={`/market/${m.id}`} className="gs-host group block">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[24px] bg-[#f4f4f4] p-6">
-        <div className="gs absolute inset-0 p-6 pb-24"><MiniFan market={m} className="h-full w-full text-black" /></div>
+        <div className="chart absolute inset-0 p-6 pb-24"><MiniFan market={m} className="h-full w-full text-black" /></div>
         <div className="absolute inset-0 bg-black opacity-0 transition-opacity duration-[700ms] group-hover:opacity-10" />
         <Arrow className="absolute right-6 top-6 translate-x-2 translate-y-2 opacity-0 transition-all duration-[700ms] group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100" />
         <div className="mono absolute inset-x-6 bottom-6 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4">
-          <span><span className="faint">E[open] </span><span className="num">{px(s.expected)}</span></span>
+          <span><span className="faint">E[open] </span><span className="num accent">{px(s.expected)}</span></span>
           <span><span className="faint">80% </span><span className="num">{px(s.low80)}–{px(s.high80)}</span></span>
           <span><span className="faint">VaO99 </span><span className="num">{gap(s.vao99)}</span></span>
           <span><span className="faint">Conf </span><span className="num">{s.confidence}</span></span>

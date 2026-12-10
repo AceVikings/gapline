@@ -24,7 +24,7 @@ export const config = {
   hermesHeader: env('HERMES_AUTH_HEADER'), // e.g. "x-api-key: ..."
   sanctionsRpc: env('SANCTIONS_RPC'), // Base mainnet RPC for the Chainalysis sanctions oracle
   blocklist: new Set((env('WALLET_BLOCKLIST', '') || '').toLowerCase().split(',').filter(Boolean)),
-  geoAllowUnknown: env('GEO_ALLOW_UNKNOWN', 'false') === 'true',
+  geoAllowUnknown: env('GEO_ALLOW_UNKNOWN', 'true') === 'true',
   phase: env('PHASE', 'shadow') as 'shadow' | 'guard-live' | 'oracle-only',
   runKeeper: env('RUN_KEEPER', 'true') === 'true',
   runIndexer: env('RUN_INDEXER', 'true') === 'true',

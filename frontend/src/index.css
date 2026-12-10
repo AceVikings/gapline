@@ -72,6 +72,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* image-ish hover: grayscale -> color over 700ms with 1.05 scale */
 .gs { filter: grayscale(100%); transition: filter 700ms var(--ease), transform 700ms var(--ease); }
 .gs-host:hover .gs { filter: grayscale(0%); transform: scale(1.05); }
+.chart { transition: transform 700ms var(--ease); }
+.gs-host:hover .chart { transform: scale(1.03); }
 
 /* cursor */
 .gl-cursor {
