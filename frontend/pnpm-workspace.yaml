@@ -1,0 +1,4 @@
+overrides:
+  ws@7: 7.5.14
+  react-remove-scroll-bar: 2.3.8
+  lru-cache@11: 11.5.4
