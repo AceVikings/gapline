@@ -11,10 +11,13 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
+    "@rainbow-me/rainbowkit": "^2.2.11",
+    "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
-    "viem": "^2.58.10"
+    "viem": "^2.58.10",
+    "wagmi": "^2.19.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

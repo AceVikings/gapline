@@ -5,6 +5,7 @@ import { useApp, useAsync, useNow, useTx } from '../state/app'
 import { useHoldings, useUsdc } from '../lib/hooks'
 import { gaplineAbi } from '../lib/contracts'
 import { FanChart, HistoryLine } from '../components/Charts'
+import { OrderBook } from '../components/OrderBook'
 import { TradeTicket } from '../components/TradeTicket'
 import { GuardPanel } from '../components/GuardPanel'
 import { RoundCard } from '../components/Round'
@@ -96,6 +97,8 @@ export default function Market() {
         <FanChart market={m} selected={outcome} onSelect={(o) => { setOutcome(o); document.getElementById('trade')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />
         {m.state === 'settled' && <div className="mono mt-4">Result: opened {px(m.openPrice)} (winning bucket {m.winnerBucket})</div>}
       </section>
+
+      <OrderBook market={m} outcome={outcome} onSelect={setOutcome} />
 
       <section className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
         <TradeTicket market={m} outcome={outcome} setOutcome={setOutcome} holdings={holdings} allowance={allowance} balance={balance} refresh={refresh} />

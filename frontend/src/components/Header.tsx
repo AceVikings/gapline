@@ -27,7 +27,7 @@ export function WalletControls({ dark = false }: { dark?: boolean }) {
       ) : wrong ? (
         <button className="btn" onClick={app.switchChain}>Switch to {app.networkName}</button>
       ) : (
-        <button className="btn ghost" onClick={app.disconnect} title="Disconnect (local)">{short(app.account)}</button>
+        <button className="btn ghost" onClick={app.disconnect} title="Account and disconnect">{short(app.account)}</button>
       )}
       {app.connectError && <span className="mono-sm" role="alert">{app.connectError}</span>}
     </div>

@@ -1,20 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  createPublicClient, createWalletClient, custom, defineChain, http,
+  createPublicClient, defineChain, http,
   type Abi, type Chain, type Hash, type PublicClient, type WalletClient,
 } from 'viem'
+import { useAccount, useSwitchChain, useWalletClient } from 'wagmi'
+import { useAccountModal, useConnectModal } from '@rainbow-me/rainbowkit'
 import { api } from '../lib/api'
 import { ENV_CHAIN_ID, ENV_RPC_URL } from '../lib/env'
 import { gaplineAbi } from '../lib/contracts'
 import { parseError } from '../lib/errors'
 import type { Address, Config } from '../lib/types'
 
-type Eip1193 = {
-  request(args: { method: string; params?: unknown[] | object }): Promise<unknown>
-  on?(ev: string, fn: (...a: any[]) => void): void
-  removeListener?(ev: string, fn: (...a: any[]) => void): void
-}
-declare global { interface Window { ethereum?: Eip1193 } }
 
 export type ScreenState = 'idle' | 'checking' | 'ok' | 'blocked' | 'error'
 export type GateStep = 'connect' | 'chain' | 'geo' | 'screen' | 'attest' | 'ready'
@@ -61,8 +57,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<Config | null>(null)
   const [configError, setConfigError] = useState<string | null>(null)
   const [cfgTick, setCfgTick] = useState(0)
-  const [account, setAccount] = useState<Address | null>(null)
-  const [walletChainId, setWalletChainId] = useState<number | null>(null)
   const [connectError, setConnectError] = useState<string | null>(null)
   const [screen, setScreen] = useState<ScreenState>('idle')
   const [screenReason, setScreenReason] = useState<string | null>(null)
@@ -70,7 +64,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [onchainBlocked, setBlocked] = useState(false)
   const [gateTick, setGateTick] = useState(0)
   const [version, setVersion] = useState(0)
-  const provider = typeof window !== 'undefined' ? window.ethereum : undefined
 
   useEffect(() => {
     let live = true
@@ -98,66 +91,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [chain],
   )
 
-  // wallet plumbing
-  useEffect(() => {
-    if (!provider) return
-    const onAccounts = (a: string[]) => setAccount(a[0] ? (a[0] as Address) : null)
-    const onChain = (c: string) => setWalletChainId(parseInt(c, 16))
-    provider.on?.('accountsChanged', onAccounts)
-    provider.on?.('chainChanged', onChain)
-    if (localStorage.getItem('gl.connected') === '1') {
-      provider.request({ method: 'eth_accounts' }).then((a) => onAccounts(a as string[])).catch(() => {})
-      provider.request({ method: 'eth_chainId' }).then((c) => onChain(c as string)).catch(() => {})
-    }
-    return () => {
-      provider.removeListener?.('accountsChanged', onAccounts)
-      provider.removeListener?.('chainChanged', onChain)
-    }
-  }, [provider])
+  // wallet plumbing: RainbowKit/wagmi own the connection; the context API below is unchanged for the rest of the app
+  const { address, chainId: wagmiChainId, isConnected } = useAccount()
+  const { data: wagmiWallet } = useWalletClient()
+  const { openConnectModal, connectModalOpen } = useConnectModal()
+  const { openAccountModal } = useAccountModal()
+  const { switchChainAsync } = useSwitchChain()
+  const account = isConnected && address ? (address as Address) : null
+  const walletChainId = isConnected ? (wagmiChainId ?? null) : null
 
   const connect = useCallback(async () => {
     setConnectError(null)
-    if (!provider) { setConnectError('No injected wallet found. Install MetaMask or Coinbase Wallet.'); return }
-    try {
-      const a = (await provider.request({ method: 'eth_requestAccounts' })) as string[]
-      const c = (await provider.request({ method: 'eth_chainId' })) as string
-      localStorage.setItem('gl.connected', '1')
-      setAccount(a[0] ? (a[0] as Address) : null)
-      setWalletChainId(parseInt(c, 16))
-    } catch (e) {
-      setConnectError(parseError(e))
-    }
-  }, [provider])
+    if (openConnectModal) openConnectModal()
+  }, [openConnectModal])
+  void connectModalOpen
 
-  const disconnect = useCallback(() => {
-    localStorage.removeItem('gl.connected')
-    setAccount(null)
-  }, [])
+  const disconnect = useCallback(() => { setConnectError(null); openAccountModal?.() }, [openAccountModal])
 
   const switchChain = useCallback(async () => {
-    if (!provider || !chain) return
-    const hex = '0x' + chain.id.toString(16)
-    try {
-      await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] })
-    } catch (e) {
-      const code = (e as { code?: number }).code
-      if (code === 4902 || code === -32603) {
-        try {
-          await provider.request({
-            method: 'wallet_addEthereumChain',
-            params: [{
-              chainId: hex, chainName: chain.name, nativeCurrency: chain.nativeCurrency,
-              rpcUrls: chain.rpcUrls.default.http, blockExplorerUrls: chain.blockExplorers ? [chain.blockExplorers.default.url] : undefined,
-            }],
-          })
-        } catch (e2) { setConnectError(parseError(e2)) }
-      } else setConnectError(parseError(e))
-    }
-  }, [provider, chain])
+    if (!chain) return
+    try { await switchChainAsync({ chainId: chain.id }) } catch (e) { setConnectError(parseError(e)) }
+  }, [chain, switchChainAsync])
 
   const walletClient = useMemo(
-    () => (provider && chain && account ? (createWalletClient({ chain, account, transport: custom(provider) }) as WalletClient) : null),
-    [provider, chain, account],
+    () => (wagmiWallet && chain && account ? (wagmiWallet as unknown as WalletClient) : null),
+    [wagmiWallet, chain, account],
   )
 
   useEffect(() => {
@@ -223,7 +181,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const explorer = config && config.chainId !== 31337 ? config.explorer?.replace(/\/$/, '') ?? '' : ''
   const value: Ctx = {
     config, configError, reloadConfig: () => setCfgTick((t) => t + 1),
-    chain, publicClient, walletClient, account, walletChainId, hasProvider: !!provider,
+    chain, publicClient, walletClient, account, walletChainId, hasProvider: true,
     connect, disconnect, switchChain, connectError,
     screen, screenReason, attested, onchainBlocked, refreshGate,
     step, ready: step === 'ready', write,
