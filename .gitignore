@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+contracts/out
+contracts/cache
+contracts/broadcast
+.context
+.project
+*.key
+shared/deployment.31337.json

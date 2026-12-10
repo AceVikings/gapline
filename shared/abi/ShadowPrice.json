@@ -1,0 +1,218 @@
+[
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "core_",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "core",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract Gapline"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "shadow",
+    "inputs": [
+      {
+        "name": "mid",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "s",
+        "type": "tuple",
+        "internalType": "struct ShadowPrice.Shadow",
+        "components": [
+          {
+            "name": "marketId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "lastClose",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "expected",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "low80",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "high80",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "expectedGap",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "vao95",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "vao99",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "es99",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "confidence",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "censored",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "esIsLowerBound",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "ladderMode",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "lastUpdated",
+            "type": "uint40",
+            "internalType": "uint40"
+          },
+          {
+            "name": "state",
+            "type": "uint8",
+            "internalType": "uint8"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "shadowPrice",
+    "inputs": [
+      {
+        "name": "stock",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct ShadowPrice.Shadow",
+        "components": [
+          {
+            "name": "marketId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "lastClose",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "expected",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "low80",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "high80",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "expectedGap",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "vao95",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "vao99",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "es99",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "confidence",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "censored",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "esIsLowerBound",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "ladderMode",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "lastUpdated",
+            "type": "uint40",
+            "internalType": "uint40"
+          },
+          {
+            "name": "state",
+            "type": "uint8",
+            "internalType": "uint8"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  }
+]

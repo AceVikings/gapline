@@ -1,0 +1,78 @@
+import { PageHead } from '../components/ui'
+import { TermsBlock } from '../components/Terms'
+
+const SECTIONS: [string, string, React.ReactNode][] = [
+  ['market', 'Market design', (
+    <>
+      <p>For every listed stock and every weekend, holiday or flagged-event close, Gapline runs one Gap Market on the opening gap: open price divided by last close, minus one. The gap falls into one of 21 buckets, fine near zero and wide in the tails, out to ±20%. Bucket edges are scaled by the stock's volatility class so each bucket carries real probability.</p>
+      <p>Positions are ERC-1155 tokens paying 1 USDC per share if their bucket wins. Prices come from an LMSR market maker, so a price is the crowd's probability. Fees are 0.5%, rising to at most 2% on the side of an event market that already carries a one-sided imbalance.</p>
+      <h3>Tail Ladder</h3>
+      <p>The two tail buckets are bundles. They split 1:1 into three fully collateralised leaves (−30…−20, −50…−30, ≤ −50 on the downside, mirrored upside) and merge back. The ladder opens by rule on earnings names, or whenever a tail price reaches 1%, so the 1-in-100 loss is never censored at −20%.</p>
+      <h3>Settlement</h3>
+      <p>The market freezes 60 seconds before the open. The oracle's final opening price selects the winning bucket (and leaf). A print exactly on an edge belongs to the less severe bucket. If the open cannot be established, the market is voided and everyone is refunded at cost, including fees.</p>
+    </>
+  )],
+  ['guard', 'Gap Guard math', (
+    <>
+      <p>You choose a protected notional N and a threshold T (−2% to −15%, scaled by volatility class). For every bucket below T, Gap Guard buys <code>N × (T − low_i)</code> shares, where <code>low_i</code> is the bucket's lower edge. Payouts therefore only ever over-pay inside a bucket, never under-pay.</p>
+      <ul>
+        <li><b>Premium</b> = Σ price × shares, at executable LMSR prices, plus the fee. The quote is an eth_call of <code>quoteGuard</code>, so what you see is what the contract charges.</li>
+        <li><b>Worst case</b>: for any gap down to the floor, net loss ≤ N × |T| + premium. The floor is −20% by default and −50% with deep cover where the ladder is open. Beyond the floor you are uncovered; the quote says so.</li>
+        <li><b>Firm quote tests</b>: market depth above the minimum, enough trade history, and a premium within range of a trailing-volatility put model. If a test fails the quote is declined, not hidden.</li>
+      </ul>
+    </>
+  )],
+  ['oracle', 'Oracle and Shadow Price', (
+    <>
+      <p>The Shadow Price contract reads live bucket prices every block and publishes the expected open, the 80% band, Value-at-Open at 95% and 99% (the 5th and 1st percentile of the gap), ES99 as a loss-severity lower bound, and a 0–100 confidence score based on depth, volume, traders and recency. <code>censored</code> is set only when P(gap ≤ −50%) ≥ 1%.</p>
+      <p>Open and close prices come from the GapOracle: bonded resolvers and Pyth report, a quorum median is proposed, and anyone may dispute inside the window with a bond. Resolvers that report wrong prices are slashed.</p>
+      <p>Consumers should require confidence ≥ 60, use the feed only to widen buffers, and fall back to a conservative default otherwise.</p>
+    </>
+  )],
+  ['vaults', 'Vaults', (
+    <>
+      <p>The Utility Vault is a treasury-funded public good that runs ordinary weekend and holiday markets. The Event Vault is the LP product backing earnings markets; the protocol takes 20% of its fees. A first-loss tranche sits alongside LP capital and absorbs the first losses.</p>
+      <p>Per-market loss is bounded by b·ln(21), and the sum over all open markets is capped at 25% of vault TVL, so the published worst weekend is −25%. Two APRs are shown: the economic APR (LPs bear modelled losses) and the cash APR (first-loss shields LPs for the first events). Withdrawals queue and pay after the next settlement.</p>
+    </>
+  )],
+  ['risk', 'Risk', (
+    <>
+      <ul>
+        <li>Oracle error or a trading halt at the open: quorum, dispute window, then void and refund.</li>
+        <li>Informed flow on earnings: Event Vault opt-in, reduced depth, directional surcharge, freeze before the open.</li>
+        <li>Thin markets: the confidence score tells integrators when not to trust the feed.</li>
+        <li>Smart-contract risk: pausable by a guardian who cannot touch funds.</li>
+        <li>Regulatory: US persons and sanctioned jurisdictions are blocked, users attest to being 18+, wallets are screened.</li>
+      </ul>
+    </>
+  )],
+]
+
+export default function Docs() {
+  return (
+    <>
+      <PageHead kicker="Docs" title="How Gapline works">The product in a few pages, and the exact terms you attest to.</PageHead>
+      <div className="grid grid-cols-1 gap-12 px-6 pb-32 md:px-12 lg:grid-cols-[220px_1fr]">
+        <nav aria-label="Sections" className="lg:sticky lg:top-28 lg:self-start">
+          <ul className="m-0 list-none p-0">
+            {[...SECTIONS.map(([id, t]) => [id, t]), ['terms', 'Terms']].map(([id, t]) => (
+              <li key={id as string} className="hair-t py-2"><a className="mono transition-opacity duration-[600ms] hover:opacity-60" href={`#${id}`}>{t as string}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <div className="prose-gl text-lg">
+          {SECTIONS.map(([id, title, body]) => (
+            <section key={id} id={id} className="mb-24 scroll-mt-28">
+              <h2 className="display m-0 mb-8 text-[clamp(36px,5vw,64px)]">{title}</h2>
+              {body}
+            </section>
+          ))}
+          <section id="terms" className="scroll-mt-28">
+            <h2 className="display m-0 mb-8 text-[clamp(36px,5vw,64px)]">Terms</h2>
+            <TermsBlock />
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}

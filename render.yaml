@@ -1,0 +1,24 @@
+services:
+  # ---- frontend (static site) ----
+  - type: web
+    runtime: static
+    name: gapline-frontend
+    buildCommand: corepack enable && cd frontend && pnpm install --frozen-lockfile && pnpm build
+    staticPublishPath: frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_CHAIN_ID
+        value: "84532"
+      - key: VITE_RPC_URL
+        sync: false
