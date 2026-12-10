@@ -1,7 +1,11 @@
 import pg from 'pg'
+import { readFileSync } from 'node:fs'
 import { config } from './config.js'
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, ssl: config.dbSsl ? { rejectUnauthorized: false } : undefined, max: 10 })
+// TLS to RDS is verified against the AWS RDS CA bundle; sslmode in the URL is dropped so it cannot override this.
+const dbUrl = config.databaseUrl.replace(/([?&])sslmode=[^&]*&?/, '$1').replace(/[?&]$/, '')
+const ssl = config.dbSsl ? { ca: readFileSync(new URL('../certs/rds-global-bundle.pem', import.meta.url), 'utf8'), rejectUnauthorized: true } : undefined
+export const pool = new pg.Pool({ connectionString: dbUrl, ssl, max: 10 })
 export const q = <T = any>(text: string, params: any[] = []) => pool.query(text, params).then((r) => r.rows as T[])
 
 export async function migrate() {
