@@ -30,7 +30,7 @@ export async function buildApi() {
   app.get('/health', async () => ({ ok: true }))
 
   app.get('/api/config', async (req) => ({
-    chainId: config.chainId, rpcUrl: config.rpcUrl, explorer: config.explorer,
+    chainId: config.chainId, rpcUrl: config.rpcUrl.split(",")[0].trim(), explorer: config.explorer,
     contracts: { usdc: dep.usdc, oracle: dep.oracle, gapline: dep.gapline, shadow: dep.shadow, pyth: dep.pyth },
     termsHash, termsVersion: 1, deployBlock: dep.deployBlock, geo: geo(req), minGuardDepthUsd: 3000, feeBps: 50, phase: config.phase,
   }))
