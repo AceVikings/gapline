@@ -3,7 +3,7 @@ services:
   - type: web
     runtime: static
     name: gapline-frontend
-    buildCommand: corepack enable && cd frontend && pnpm install --frozen-lockfile && pnpm build
+    buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
     routes:
       - type: rewrite
