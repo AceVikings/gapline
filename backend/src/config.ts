@@ -20,6 +20,8 @@ export const config = {
   alpacaKey: env('ALPACA_KEY'),
   alpacaSecret: env('ALPACA_SECRET'),
   twelveKey: env('TWELVEDATA_API_KEY'),
+  massiveKey: env('MASSIVE_API_KEY'),
+  alphaVantageKey: env('ALPHAVANTAGE_API_KEY'),
   hermesUrl: env('HERMES_URL', 'https://hermes.pyth.network')!,
   hermesHeader: env('HERMES_AUTH_HEADER'), // e.g. "x-api-key: ..."
   sanctionsRpc: env('SANCTIONS_RPC'), // Base mainnet RPC for the Chainalysis sanctions oracle

@@ -52,7 +52,30 @@ const twelve: PrintSource = {
   },
 }
 
-export const sources: Record<string, PrintSource> = { finnhub, alpaca, twelvedata: twelve }
+/** Massive (formerly Polygon) official daily open/close. */
+const massive: PrintSource = {
+  name: 'massive',
+  configured: () => !!config.massiveKey,
+  async get(ticker, date, kind) {
+    const j = await json(`https://api.massive.com/v1/open-close/${ticker}/${date}?adjusted=false&apiKey=${config.massiveKey}`)
+    if (!j || j.status !== 'OK') return null
+    return to8(kind === 'open' ? j.open : j.close)
+  },
+}
+
+/** Alpha Vantage daily series. */
+const alphavantage: PrintSource = {
+  name: 'alphavantage',
+  configured: () => !!config.alphaVantageKey,
+  async get(ticker, date, kind) {
+    const j = await json(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${ticker}&outputsize=compact&apikey=${config.alphaVantageKey}`)
+    const v = j?.['Time Series (Daily)']?.[date]
+    if (!v) return null
+    return to8(kind === 'open' ? v['1. open'] : v['4. close'])
+  },
+}
+
+export const sources: Record<string, PrintSource> = { finnhub, alpaca, twelvedata: twelve, massive, alphavantage }
 
 /** Pyth Hermes update payload for [ts, ts+120s] — verified onchain by GapOracle.reportPyth. */
 export async function pythUpdate(feedId: string, ts: number): Promise<`0x${string}`[] | null> {
