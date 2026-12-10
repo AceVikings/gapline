@@ -6,7 +6,8 @@ import { log, now } from './util.js'
 import { stocks, byStockId } from './stocks.js'
 import { roundKey } from './util.js'
 
-const STEP = 2000n
+// public Base Sepolia RPC caps eth_getLogs at 200 blocks
+const STEP = BigInt(process.env.INDEXER_STEP ?? 200)
 
 export function startIndexer() {
   let running = false
