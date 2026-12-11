@@ -14,6 +14,7 @@ export const config = {
   databaseUrl: env('DATABASE_URL', 'postgres://localhost:5432/gapline')!,
   dbSsl: env('DATABASE_SSL', 'false') === 'true',
   keeperKey: env('KEEPER_KEY') as `0x${string}` | undefined,
+  makerKey: env('MAKER_KEY') as `0x${string}` | undefined, // team market-maker wallet for the peer-to-peer book
   resolverKeys: (env('RESOLVER_KEYS', '') || '').split(',').map((s) => s.trim()).filter(Boolean) as `0x${string}`[],
   resolverSources: (env('RESOLVER_SOURCES', 'finnhub,alpaca,twelvedata') || '').split(',').map((s) => s.trim()).filter(Boolean),
   finnhubKey: env('FINNHUB_API_KEY'),
@@ -40,7 +41,7 @@ export function deployment(chainId = config.chainId) {
   const p = resolve(root, `shared/deployment.${chainId}.json`)
   if (!existsSync(p)) throw new Error(`missing ${p}; deploy contracts first`)
   return JSON.parse(readFileSync(p, 'utf8')) as {
-    usdc: `0x${string}`; oracle: `0x${string}`; gapline: `0x${string}`; shadow: `0x${string}`; pyth: `0x${string}`; keeper: `0x${string}`; deployBlock: number; chainId: number
+    usdc: `0x${string}`; oracle: `0x${string}`; gapline: `0x${string}`; shadow: `0x${string}`; pyth: `0x${string}`; keeper: `0x${string}`; deployBlock: number; chainId: number; gapbook?: `0x${string}`; gapbookBlock?: number
   }
 }
 

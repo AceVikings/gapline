@@ -5,6 +5,7 @@ import { q, getKv, setKv } from './db.js'
 import { log, now } from './util.js'
 import { stocks, byStockId } from './stocks.js'
 import { roundKey } from './util.js'
+import { handleBook } from './book.js'
 
 // public Base Sepolia RPC caps eth_getLogs at 200 blocks
 const STEP = BigInt(process.env.INDEXER_STEP ?? 200)
@@ -19,12 +20,16 @@ export function startIndexer() {
       let from = BigInt((await getKv('cursor')) ?? String(dep.deployBlock))
       while (from <= head) {
         const to = from + STEP - 1n > head ? head : from + STEP - 1n
-        const logs = await pub.getLogs({ address: [dep.gapline, dep.oracle], fromBlock: from, toBlock: to })
+        const logs = await pub.getLogs({ address: [dep.gapline, dep.oracle, ...(dep.gapbook ? [dep.gapbook] : [])], fromBlock: from, toBlock: to })
         if (logs.length) {
           const blocks = new Map<bigint, number>()
           const ts = async (n: bigint) => { if (!blocks.has(n)) blocks.set(n, Number((await pub.getBlock({ blockNumber: n })).timestamp)); return blocks.get(n)! }
           const gaps = parseEventLogs({ abi: ABI.gapline, logs: logs.filter((l) => l.address.toLowerCase() === dep.gapline.toLowerCase()) as any, strict: false }) as any[]
           const orcs = parseEventLogs({ abi: ABI.oracle, logs: logs.filter((l) => l.address.toLowerCase() === dep.oracle.toLowerCase()) as any, strict: false }) as any[]
+          if (dep.gapbook) {
+            const bks = parseEventLogs({ abi: ABI.gapbook, logs: logs.filter((l) => l.address.toLowerCase() === dep.gapbook!.toLowerCase()) as any, strict: false }) as any[]
+            for (const e of bks) await handleBook(e, await ts(e.blockNumber))
+          }
           for (const e of gaps) await handleGap(e, await ts(e.blockNumber))
           for (const e of orcs) await handleOracle(e, await ts(e.blockNumber))
         }

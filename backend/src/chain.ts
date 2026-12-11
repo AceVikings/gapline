@@ -13,7 +13,7 @@ export const chain = defineChain({
   rpcUrls: { default: { http: [rpcs[0]] } },
 })
 export const pub = createPublicClient({ chain, transport: transport(), batch: { multicall: true } })
-export const ABI = { gapline: abi('Gapline'), oracle: abi('GapOracle'), shadow: abi('ShadowPrice'), usdc: abi('TestUSDC') }
+export const ABI = { gapline: abi('Gapline'), oracle: abi('GapOracle'), shadow: abi('ShadowPrice'), usdc: abi('TestUSDC'), gapbook: abi('GapBook') }
 export const termsHash = keccak256(toBytes(TERMS_TEXT))
 export const stockIdOf = (ticker: string): Hex => keccak256(toBytes(ticker))
 
@@ -28,3 +28,5 @@ export const shd = { address: dep.shadow, abi: ABI.shadow } as const
 export const erc = { address: dep.usdc, abi: ABI.usdc } as const
 
 export const sanctionsAbi = parseAbi(['function isSanctioned(address) view returns (bool)'])
+
+export const bk = { address: (dep.gapbook ?? '0x0000000000000000000000000000000000000000') as `0x${string}`, abi: ABI.gapbook } as const
