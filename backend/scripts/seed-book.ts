@@ -4,7 +4,11 @@
 import { pub, walletFor, bk, erc, termsHash } from '../src/chain.js'
 
 const API = (process.env.API_URL ?? 'http://localhost:8787').replace(/\/$/, '')
-const get = (p: string) => fetch(API + p).then((r) => { if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json() as Promise<any> })
+const get = async (p: string): Promise<any> => {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(API + p); if (!r.ok) throw new Error(`${p} ${r.status}`); return await r.json() } catch (e) { if (i >= 6) throw e; await new Promise((r) => setTimeout(r, 4000)) }
+  }
+}
 const owner = walletFor(process.env.DEPLOYER_KEY as `0x${string}`)
 const traders = (process.env.SEED_KEYS ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((k) => walletFor(k as `0x${string}`))
 if (traders.length < 2) throw new Error('SEED_KEYS needs at least 2 keys')
@@ -44,11 +48,11 @@ for (const sm of (await get('/api/book/markets')) as any[]) {
       const center = near.reduce((best: any, b: any) => Math.abs((b.loGap + b.hiGap) / 2e6 - view) < Math.abs((best.loGap + best.hiGap) / 2e6 - view) ? b : best, near[0])
       const roll = Math.random()
       try {
-        if (roll < 0.45) {
+        if (roll < 0.55) {
           // take: back a small range around my view by filling the cheapest asks others posted
           const outs = [center.index, ...(Math.random() < 0.6 ? [center.index + (view >= 0 ? 1 : -1)] : [])]
           const fills: { id: string; shares: number }[] = []
-          let want = lot(rnd(15, 70)), ok = true
+          let want = lot(rnd(30, 160)), ok = true
           for (const o of outs) {
             const asks = m.orders.filter((x: any) => !x.isBid && x.outcome === o).sort((a: any, b: any) => a.price - b.price)
             let need = want
@@ -62,13 +66,13 @@ for (const sm of (await get('/api/book/markets')) as any[]) {
         } else if (roll < 0.75) {
           // make: back my view slightly inside the best price so the book tightens
           const b = center; const px = Math.max(0.01, Math.min(0.95, (b.bestBid ?? b.price * 0.9) + rnd(0.002, 0.012)))
-          await send(t, { ...bk, functionName: 'post', args: [BigInt(sm.id), b.index, true, Math.round(px * 10000), to6(lot(rnd(40, 160)))] })
+          await send(t, { ...bk, functionName: 'post', args: [BigInt(sm.id), b.index, true, Math.round(px * 10000), to6(lot(rnd(80, 320)))] })
           console.log(' bid', sm.id, i, b.index, (px * 100).toFixed(1) + 'c')
         } else {
           // make: bet against a bucket that looks too popular
           const popular = near.slice().sort((a: any, b: any) => b.price - a.price)[Math.floor(Math.random() * 2)]
           const px = Math.max(0.02, Math.min(0.97, (popular.bestAsk ?? popular.price * 1.1) - rnd(0.002, 0.01)))
-          await send(t, { ...bk, functionName: 'post', args: [BigInt(sm.id), popular.index, false, Math.round(px * 10000), to6(lot(rnd(30, 120)))] })
+          await send(t, { ...bk, functionName: 'post', args: [BigInt(sm.id), popular.index, false, Math.round(px * 10000), to6(lot(rnd(60, 260)))] })
           console.log(' ask', sm.id, i, popular.index, (px * 100).toFixed(1) + 'c')
         }
       } catch (e) { console.log(' skip', (e as Error).message.slice(0, 90)) }
