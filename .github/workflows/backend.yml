@@ -10,7 +10,7 @@ permissions:
 env:
   AWS_REGION: us-east-1
   ECR_REPO: gapline-backend
-  INSTANCE_ID: INSTANCE_ID
+  INSTANCE_ID: ${{ vars.INSTANCE_ID }}
 jobs:
   deploy:
     runs-on: ubuntu-latest

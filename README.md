@@ -53,7 +53,7 @@ Source in [`contracts/src`](contracts/src), ABIs in [`shared/abi`](shared/abi), 
 - `backend/` Node/TypeScript. Keeper, resolvers, indexer, the team market-maker, REST API.
 - `frontend/` Vite, React, Tailwind, wagmi + RainbowKit.
 - `e2e/` Browser test of the full flow on the live app.
-- `docs/` [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [original design spec](docs/original-spec.md).
+- `docs/` [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md).
 
 ## How returns work
 A share pays $1 if its range wins, so if you fill offers at 40¢ a win returns 2.5x; at 10¢, 10x. The return is fixed when your bet fills. Selling early fills other people's buy offers at their price. Makers set their own price, so their return is the other side of the same trade.
