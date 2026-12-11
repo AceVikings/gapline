@@ -87,7 +87,7 @@ export default function Vaults() {
   const app = useApp()
   return (
     <>
-      <PageHead kicker="Vaults" title="Who carries the risk">Every market is backed by a vault. The Utility Vault is a funded public good; the Event Vault is the LP product.</PageHead>
+      <PageHead kicker="Legacy venue" title="Who carries the risk">These vaults back the earlier LMSR venue, where a pool was the other side of every bet. The markets you trade on Gapline now are peer to peer: each bet is matched against another person's offer, so no vault is involved. The vault contracts are still deployed and shown here for reference.</PageHead>
       <div className="flex flex-col gap-8 px-6 pb-32 md:px-12">
         {vs.loading && !vs.data && <Spinner />}
         {vs.error && !vs.data && <ErrorState message={vs.error} onRetry={vs.reload} />}

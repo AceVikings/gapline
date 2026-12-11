@@ -7,7 +7,7 @@ import { dt, gap, px, short, usd } from '../lib/format'
 
 export default function Oracle() {
   const app = useApp()
-  const feed = useAsync(() => api.markets('all'), [], 20000)
+  const feed = useAsync(() => (app.config?.contracts.gapbook ? api.bookMarkets() : api.markets('all')), [app.config?.contracts.gapbook], 20000)
   const stocks = useAsync(() => api.stocks(), [], 0)
   const resolvers = useAsync(() => api.resolvers(), [], 30000)
   const rounds = useAsync(() => api.rounds(), [], 20000)
@@ -18,7 +18,7 @@ export default function Oracle() {
 
   return (
     <>
-      <PageHead kicker="Oracle" title="Shadow Price">A public price-with-uncertainty feed for closed hours. Free to read from any contract on Base.</PageHead>
+      <PageHead kicker="Oracle" title="Shadow Price">A public price-with-uncertainty feed for closed hours. The table is computed from the order book's own prices: what people are offering to pay for each price range.</PageHead>
       <div className="px-6 pb-32 md:px-12">
         <SectionTitle kicker="Integrator feed">Latest per stock</SectionTitle>
         {feed.loading && !feed.data && <Spinner />}
@@ -42,6 +42,7 @@ export default function Oracle() {
         {feed.data && latest.size === 0 && <Empty>No markets have been created yet.</Empty>}
 
         <div className="mt-24"><SectionTitle kicker="Integrate">Read VaO onchain</SectionTitle></div>
+        <p className="muted mb-6 max-w-2xl">The onchain ShadowPrice contract below reads the earlier LMSR venue (see Vaults). The table above is computed from the peer-to-peer order book, which is what the market pages trade.</p>
         <pre className="code">{`// ShadowPrice at ${sh}
 interface IShadowPrice {
     struct Shadow {
