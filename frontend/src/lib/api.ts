@@ -1,6 +1,6 @@
 import { API_URL } from './env'
 import type {
-  Account, Config, Shadow, FaucetInfo, GuardQuote, MarketDetail, MarketSummary, OracleRound, Resolver, Scoreboard, Stock, VaultInfo,
+  Account, BookMarketDetail, MyOrder, Config, Shadow, FaucetInfo, GuardQuote, MarketDetail, MarketSummary, OracleRound, Resolver, Scoreboard, Stock, VaultInfo,
 } from './types'
 
 export class ApiError extends Error {
@@ -48,6 +48,9 @@ export const api = {
   markets: (status: 'trading' | 'settled' | 'void' | 'all' = 'trading', ticker?: string) =>
     req<MarketSummary[]>('/api/markets' + q({ status, ticker })).then((l) => l.map(fixShadow)),
   market: (id: number | string) => req<MarketDetail>(`/api/markets/${id}`).then(fixShadow),
+  bookMarkets: () => req<MarketDetail[]>('/api/book/markets'),
+  bookMarket: (id: number | string) => req<BookMarketDetail>(`/api/book/markets/${id}`),
+  bookOrders: (maker: string) => req<MyOrder[]>('/api/book/orders' + q({ maker })),
   guardQuote: (id: number | string, notional: number, edge: number, deep: boolean) =>
     req<GuardQuote>(`/api/markets/${id}/guard-quote` + q({ notional, edge, deep })),
   account: (addr: string) => req<Account>(`/api/accounts/${addr}`),

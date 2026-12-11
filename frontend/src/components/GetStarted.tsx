@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
 import { useApp, useAsync, useNow, useTx } from '../state/app'
-import { gaplineAbi, usdcAbi } from '../lib/contracts'
+import { gapbookAbi, gaplineAbi, usdcAbi } from '../lib/contracts'
 import { useUsdc } from '../lib/hooks'
 import { TermsBlock, useTerms } from './Terms'
 import { GateBar, TxStatus } from './ui'
@@ -66,7 +66,14 @@ export function GetStarted() {
         <div className="flex flex-col items-end gap-3">
           <label className="flex max-w-xs items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={ok} onChange={(e) => setOk(e.target.checked)} />I am 18 or older, not a US person, and not in a sanctioned place.</label>
           <button className="btn sm" disabled={!ok || !t.match || busy(attestTx.state) || app.step === 'geo'}
-            onClick={() => attestTx.run('Accept terms', { address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'attest', args: [app.config!.termsHash] })}>
+            onClick={async () => {
+              const c = app.config!.contracts
+              const read = (address: `0x${string}`, abi: typeof gaplineAbi) => app.publicClient!.readContract({ address, abi, functionName: 'attestedAt', args: [app.account!] }) as Promise<bigint>
+              const todo: [`0x${string}`, typeof gaplineAbi][] = []
+              if ((await read(c.gapline, gaplineAbi)) === 0n) todo.push([c.gapline, gaplineAbi])
+              if (c.gapbook && (await read(c.gapbook, gapbookAbi)) === 0n) todo.push([c.gapbook, gapbookAbi])
+              for (const [address, abi] of todo) if (!(await attestTx.run('Accept terms', { address, abi, functionName: 'attest', args: [app.config!.termsHash] }))) return
+            }}>
             Accept and sign
           </button>
           <button className="mono-sm muted underline" onClick={() => setTerms((v) => !v)}>{terms ? 'Hide' : 'Read'} the terms</button>

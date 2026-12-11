@@ -7,6 +7,7 @@ import { ErrorState, Spinner } from './components/ui'
 import { useApp } from './state/app'
 import Home from './pages/Home'
 import Market from './pages/Market'
+import BookMarket from './pages/BookMarket'
 import Portfolio from './pages/Portfolio'
 import Vaults from './pages/Vaults'
 import Oracle from './pages/Oracle'
@@ -50,7 +51,8 @@ export default function App() {
             {!config.geo.allowed && <Blocked />}
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/market/:id" element={<Market />} />
+              <Route path="/market/:id" element={config.contracts.gapbook ? <BookMarket /> : <Market />} />
+              <Route path="/lmsr/:id" element={<Market />} />
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/vaults" element={<Vaults />} />
               <Route path="/oracle" element={<Oracle />} />

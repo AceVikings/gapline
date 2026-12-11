@@ -7,7 +7,7 @@ import { useAccount, useSwitchChain, useWalletClient } from 'wagmi'
 import { useAccountModal, useConnectModal } from '@rainbow-me/rainbowkit'
 import { api } from '../lib/api'
 import { ENV_CHAIN_ID, ENV_RPC_URL } from '../lib/env'
-import { gaplineAbi } from '../lib/contracts'
+import { gapbookAbi, gaplineAbi } from '../lib/contracts'
 import { parseError } from '../lib/errors'
 import type { Address, Config } from '../lib/types'
 
@@ -150,11 +150,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!account || !publicClient || !config) { setAttested(false); setBlocked(false); return }
     let live = true
     const addr = config.contracts.gapline
+    const book = config.contracts.gapbook
     Promise.all([
       publicClient.readContract({ address: addr, abi: gaplineAbi, functionName: 'attestedAt', args: [account] }),
       publicClient.readContract({ address: addr, abi: gaplineAbi, functionName: 'blocked', args: [account] }),
+      book ? publicClient.readContract({ address: book, abi: gapbookAbi, functionName: 'attestedAt', args: [account] }) : Promise.resolve(1n),
     ]).then(
-      ([a, b]) => { if (live) { setAttested((a as bigint) > 0n); setBlocked(b as boolean) } },
+      ([a, b, k]) => { if (live) { setAttested((a as bigint) > 0n && (k as bigint) > 0n); setBlocked(b as boolean) } },
       () => { if (live) { setAttested(false) } },
     )
     return () => { live = false }

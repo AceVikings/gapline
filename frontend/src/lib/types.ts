@@ -4,7 +4,7 @@ export interface Config {
   chainId: number
   rpcUrl: string
   explorer: string
-  contracts: { usdc: Address; oracle: Address; gapline: Address; shadow: Address; pyth: Address }
+  contracts: { usdc: Address; oracle: Address; gapline: Address; shadow: Address; pyth: Address; gapbook?: Address | null }
   termsHash: `0x${string}`
   termsVersion: string | number
   deployBlock: number
@@ -186,3 +186,15 @@ export interface Scoreboard {
 }
 
 export interface FaucetInfo { usdc: Address; amount: number; cooldownSeconds: number }
+
+export interface BookOrder { id: string; maker: string; outcome: number; isBid: boolean; price: number; shares: number }
+export interface BookTrade { txHash: string; taker: string; maker: string; outcome: number; takerBuysYes: boolean; price: number; shares: number; feeUsd: number; ts: number }
+export interface BookBucket extends Bucket { bestBid: number | null; bestAsk: number | null; bidShares: number; askShares: number; last: number | null }
+export type BookMarketDetail = Omit<MarketDetail, 'buckets' | 'trades'> & {
+  buckets: BookBucket[]
+  orders: BookOrder[]
+  trades: BookTrade[]
+  fills: number
+  crowd: { expectedGap: number; expectedOpen: number; low80: number | null; high80: number | null }
+}
+export interface MyOrder { id: string; marketId: number; ticker: string; outcome: number; isBid: boolean; price: number; shares: number }
