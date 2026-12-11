@@ -11,5 +11,6 @@
   "gapbookBlock": 70275910,
   "gapbookV2": "0x62bE284E5a6BDf08570C6f7A81C1Fea888598f6d",
   "gapbookV2Block": 70371094,
-  "tslaTest": "0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8"
+  "tslaTest": "0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8",
+  "bookVersion": 2
 }
