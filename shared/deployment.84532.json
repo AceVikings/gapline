@@ -8,5 +8,8 @@
   "shadow": "0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4",
   "usdc": "0x17437d5520211f089F8a0eb5EfB175e9049Ae997",
   "gapbook": "0x1E3872a20Baa7c8998E844F5b5d541a6b035d94F",
-  "gapbookBlock": 70275910
+  "gapbookBlock": 70275910,
+  "gapbookV2": "0x870E013a1D77A64DF5fC1e50b642D6bc985bb591",
+  "gapbookV2Block": 70369880,
+  "tslaTest": "0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8"
 }
