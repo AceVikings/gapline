@@ -119,13 +119,13 @@ export default function Home() {
       <section className="mx-auto max-w-5xl px-6 py-32 text-center md:px-12">
         <Reveal>
           <p className="m-0 text-[clamp(28px,4.2vw,56px)] font-bold" style={{ letterSpacing: '-0.04em', lineHeight: 1.1 }}>
-            Gapline runs a live market on the size of every stock's opening gap, turns the crowd's forecast into a public price with its uncertainty, and lets holders buy protection against a bad open with a worst case they can read before they sign.
+            Gapline runs a live market on the size of every stock's opening gap, turns the crowd's forecast into a public price with its uncertainty, and lets holders buy cover against a bad open at a price set by other people.
           </p>
         </Reveal>
         <div className="mono muted mt-12 grid gap-6 text-left sm:grid-cols-3">
-          <div className="hair-t pt-4">01 Gap Markets<br /><span className="normal-case tracking-normal" style={{ fontFamily: 'var(--font-sans)', fontSize: 16 }}>Trade 21 gap buckets in USDC.</span></div>
+          <div className="hair-t pt-4">01 Gap Markets<br /><span className="normal-case tracking-normal" style={{ fontFamily: 'var(--font-sans)', fontSize: 16 }}>Trade 21 price ranges in USDC against other people.</span></div>
           <div className="hair-t pt-4">02 Shadow Price<br /><span className="normal-case tracking-normal" style={{ fontFamily: 'var(--font-sans)', fontSize: 16 }}>Expected open, 80% band and Value-at-Open, readable onchain.</span></div>
-          <div className="hair-t pt-4">03 Gap Guard<br /><span className="normal-case tracking-normal" style={{ fontFamily: 'var(--font-sans)', fontSize: 16 }}>Overnight protection with a provable worst case.</span></div>
+          <div className="hair-t pt-4">03 Protection<br /><span className="normal-case tracking-normal" style={{ fontFamily: 'var(--font-sans)', fontSize: 16 }}>Buy cover against a bad open from other people.</span></div>
         </div>
       </section>
 

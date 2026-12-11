@@ -5,7 +5,9 @@ const SECTIONS: [string, string, React.ReactNode][] = [
   ['market', 'Market design', (
     <>
       <p>For every listed stock and every weeknight, weekend, holiday or flagged-event close, Gapline runs one Gap Market on the opening gap: open price divided by last close, minus one. The gap falls into one of 21 buckets, fine near zero and wide in the tails, out to ±20%. Bucket edges are scaled by the stock's volatility class so each bucket carries real probability.</p>
-      <p>Positions are ERC-1155 tokens paying 1 USDC per share if their bucket wins. Prices come from an LMSR market maker, so a price is the crowd's probability. Fees are 0.5%, rising to at most 2% on the side of an event market that already carries a one-sided imbalance.</p>
+      <p>Positions are ERC-1155 tokens paying 1 USDC per share if their bucket wins. Prices are set by people. Each price range is a pair: one side pays $1 if the open lands there, the other pays $1 if it does not, and every pair is backed by exactly $1 of USDC. Anyone can post an offer at a price they choose, and anyone can take an offer. There is no pooled counterparty. A price is the crowd's probability. Takers pay 0.5% on what they trade; people who post offers pay nothing.</p>
+      <h3>Who is on the other side</h3>
+      <p>Other people. On this testnet deployment a team-run market-maker wallet posts two-sided quotes around a volatility model so there is always someone to trade with, and team wallets also trade with each other to seed the book. Offers are real onchain orders and every fill is a real transaction.</p>
       <h3>Tail Ladder</h3>
       <p>The two tail buckets are bundles. They split 1:1 into three fully collateralised leaves (−30…−20, −50…−30, ≤ −50 on the downside, mirrored upside) and merge back. The ladder opens by rule on earnings names, or whenever a tail price reaches 1%, so the 1-in-100 loss is never censored at −20%.</p>
       <h3>Settlement</h3>
@@ -14,7 +16,8 @@ const SECTIONS: [string, string, React.ReactNode][] = [
   )],
   ['guard', 'Gap Guard math', (
     <>
-      <p>You choose a protected notional N and a threshold T (−2% to −15%, scaled by volatility class). For every bucket below T, Gap Guard buys <code>N × (T − low_i)</code> shares, where <code>low_i</code> is the bucket's lower edge. Payouts therefore only ever over-pay inside a bucket, never under-pay.</p>
+      <p>Protect tonight, as shown on the market page, buys every price zone below a level you choose from other people's offers; it pays the chosen amount if the open lands at or below that level. The vault-underwritten Gap Guard described next is implemented in the contracts but switched off on this deployment.</p>
+      <p>Gap Guard: you choose a protected notional N and a threshold T (−2% to −15%, scaled by volatility class). For every bucket below T, Gap Guard buys <code>N × (T − low_i)</code> shares, where <code>low_i</code> is the bucket's lower edge. Payouts therefore only ever over-pay inside a bucket, never under-pay.</p>
       <ul>
         <li><b>Premium</b> = Σ price × shares, at executable LMSR prices, plus the fee. The quote is an eth_call of <code>quoteGuard</code>, so what you see is what the contract charges.</li>
         <li><b>Worst case</b>: for any gap down to the floor, net loss ≤ N × |T| + premium. The floor is −20% by default and −50% with deep cover where the ladder is open. Beyond the floor you are uncovered; the quote says so.</li>
