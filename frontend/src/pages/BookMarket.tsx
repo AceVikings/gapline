@@ -5,6 +5,7 @@ import { useApp, useAsync, useNow } from '../state/app'
 import { useBookHoldings, useBookUsdc } from '../lib/hooks'
 import { BookPositions, BookProtect, BookRangeBet, BookTable, BookTrades, MakeOffer, MyOffers } from '../components/Book'
 import { GetStarted } from '../components/GetStarted'
+import { TokenizedCard } from '../components/TokenizedCard'
 import { Countdown, ErrorState, Spinner, Stat } from '../components/ui'
 import { ago, dt, gap, px, usd } from '../lib/format'
 import type { BookMarketDetail } from '../lib/types'
@@ -18,6 +19,7 @@ export default function BookMarket() {
   const { holdings, reload: reloadH } = useBookHoldings(Number(id))
   const { balance, allowance, reload: reloadU } = useBookUsdc()
   const [focus, setFocus] = useState(10)
+  const [cover, setCover] = useState<{ value: number; symbol: string } | null>(null)
   const refresh = () => { reload(); reloadH(); reloadU() }
   if (loading && !m) return <div className="px-6 pt-40 md:px-12"><Spinner label="Loading market" /></div>
   if (error && !m) return <div className="px-6 pt-40 md:px-12"><ErrorState message={error} onRetry={reload} /></div>
@@ -53,11 +55,13 @@ export default function BookMarket() {
         {m.state === 'settled' && <div className="mono mt-6">Result: opened {px(m.openPrice)}</div>}
       </section>
 
+      <TokenizedCard market={m} onCover={(value, symbol) => setCover({ value, symbol })} />
+
       <BookTable market={m} focus={focus} setFocus={setFocus} />
 
       <section className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div><MakeOffer market={m} balance={balance} allowance={allowance} refresh={refresh} focus={focus} onFocus={setFocus} /><MyOffers market={m} refresh={refresh} /></div>
-        <BookProtect market={m} balance={balance} allowance={allowance} refresh={refresh} />
+        <BookProtect market={m} balance={balance} allowance={allowance} refresh={refresh} cover={cover} />
       </section>
 
       <section className="mt-16" aria-label="Recent trades"><div className="mono muted mb-4">Recent trades</div><BookTrades market={m} /></section>

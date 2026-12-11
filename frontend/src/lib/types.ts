@@ -198,3 +198,8 @@ export type BookMarketDetail = Omit<MarketDetail, 'buckets' | 'trades'> & {
   crowd: { expectedGap: number; expectedOpen: number; low80: number | null; high80: number | null }
 }
 export interface MyOrder { id: string; marketId: number; ticker: string; outcome: number; isBid: boolean; price: number; shares: number }
+
+export interface TokenizedInfo {
+  ticker: string; symbol: string; available: boolean; name?: string; address?: Address; decimals?: number; totalSupply?: number; multiplier?: number
+  isin?: string | null; chain?: string; explorer?: string; nav?: { price: number; updatedAt: number; feed: Address } | null; holderBalance?: number | null
+}

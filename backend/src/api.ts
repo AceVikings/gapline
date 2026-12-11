@@ -10,6 +10,7 @@ import { buildPrior, gapSigma } from './prior.js'
 import { roundKey, now } from './util.js'
 import { boundaries } from './calendar.js'
 import { registerBookRoutes } from './book.js'
+import { tokenizedFor } from './tokenized.js'
 
 ;(BigInt.prototype as any).toJSON = function () { return this.toString() }
 const KIND = ['weekend', 'holiday', 'earnings', 'macro', 'overnight'] as const
@@ -31,6 +32,7 @@ export async function buildApi() {
 
   app.get('/health', async () => ({ ok: true }))
   registerBookRoutes(app)
+  app.get('/api/tokenized/:ticker', async (req: any) => tokenizedFor(String(req.params.ticker).toUpperCase(), req.query.holder))
 
   app.get('/api/config', async (req) => ({
     chainId: config.chainId, rpcUrl: config.rpcUrl.split(",")[0].trim(), explorer: config.explorer,

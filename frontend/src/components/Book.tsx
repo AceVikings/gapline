@@ -129,12 +129,13 @@ export function BookRangeBet({ market: m, balance, allowance, refresh }: { marke
 }
 
 /** Cover a gap down: buys every bucket below a chosen price from whoever is offering it. */
-export function BookProtect({ market: m, balance, allowance, refresh }: { market: BookMarketDetail; balance: bigint; allowance: bigint; refresh: () => void }) {
+export function BookProtect({ market: m, balance, allowance, refresh, cover }: { market: BookMarketDetail; balance: bigint; allowance: bigint; refresh: () => void; cover?: { value: number; symbol: string } | null }) {
   const app = useApp()
   const now = useNow()
   const DROPS = [0.0075, 0.015, 0.03], AMOUNTS = [100, 500, 1000]
   const [drop, setDrop] = useState(DROPS[1]); const [amount, setAmount] = useState(AMOUNTS[1])
   const w = useBookWrite(m, allowance, refresh)
+  useEffect(() => { if (cover) setAmount(cover.value) }, [cover?.value])
   const trading = m.state === 'trading' && now < m.freezeAt
   const last = Number(m.lastClose) / 1e8
   const outs = m.buckets.filter((b) => b.hiGap !== null && b.hiGap / 1e6 <= -drop + 1e-9).map((b) => b.index)
@@ -153,7 +154,8 @@ export function BookProtect({ market: m, balance, allowance, refresh }: { market
       <div className="mt-6 flex flex-wrap items-center gap-3"><span className="mono-sm muted">If it opens below</span>
         {DROPS.map((d) => <button key={d} className={`chip mono-sm ${drop === d ? 'on' : ''}`} onClick={() => setDrop(d)}>${(last * (1 - d)).toFixed(2)}</button>)}</div>
       <div className="mt-3 flex flex-wrap items-center gap-3"><span className="mono-sm muted">Payout if it does</span>
-        {AMOUNTS.map((a) => <button key={a} className={`chip mono-sm ${amount === a ? 'on' : ''}`} onClick={() => setAmount(a)}>${a}</button>)}</div>
+        {AMOUNTS.map((a) => <button key={a} className={`chip mono-sm ${amount === a ? 'on' : ''}`} onClick={() => setAmount(a)}>${a}</button>)}
+        {cover && <button className={`chip mono-sm ${amount === cover.value ? 'on' : ''}`} onClick={() => setAmount(cover.value)}>My {cover.symbol} ${cover.value.toLocaleString('en-US')}</button>}</div>
       <div className="num mt-6 text-lg">
         {plan.shares > 0 ? <>Pay <b>{usd(plan.cost)}</b> to get <b>{usd(plan.shares, 0)}</b> ({(plan.shares / plan.cost).toFixed(0)}x) if {m.ticker} opens below <b>${(last * (1 - drop)).toFixed(2)}</b>.</> : 'Nobody is offering this cover right now.'}
         <div className="muted text-sm">Crowd chance of that drop: {pct(chance, 1)}.{plan.shares < amount && plan.shares > 0 ? ` Only ${usd(plan.shares, 0)} of cover is on offer at the moment.` : ''} One transaction, sell back any time before the freeze.</div>
