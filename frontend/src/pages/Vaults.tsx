@@ -9,7 +9,7 @@ import { ago, fmt6, parseUnits6, pct, usd } from '../lib/format'
 import type { VaultInfo } from '../lib/types'
 
 const BLURB: Record<number, string> = {
-  0: 'Treasury-funded public good. It runs ordinary weekend and holiday markets so the Shadow Price is live every weekend. Deposits are open only when the vault is switched to accept LPs.',
+  0: 'Treasury-funded public good. It runs the ordinary overnight, weekend and holiday markets so the Shadow Price is live whenever stocks are closed. Deposits are open only when the vault is switched to accept LPs.',
   1: 'The LP product. Opt-in capital that backs earnings markets and earns trading fees for underwriting gap risk, with a first-loss tranche that absorbs the first losses.',
 }
 
