@@ -65,13 +65,13 @@ for (const sm of (await get('/api/book/markets')) as any[]) {
           console.log(' take', sm.id, i, outs.join(','), 'x', want.toFixed(0))
         } else if (roll < 0.75) {
           // make: back my view slightly inside the best price so the book tightens
-          const b = center; const px = Math.max(0.01, Math.min(0.95, (b.bestBid ?? b.price * 0.9) + rnd(0.002, 0.012)))
+          const b = center; const raw = (b.bestBid ?? b.price * 0.9) + rnd(0.002, 0.012); const px = Math.max(0.01, Math.min(0.95, b.bestAsk !== null ? Math.min(raw, b.bestAsk - 0.002) : raw))
           await send(t, { ...bk, functionName: 'post', args: [BigInt(sm.id), b.index, true, Math.round(px * 10000), to6(lot(rnd(80, 320)))] })
           console.log(' bid', sm.id, i, b.index, (px * 100).toFixed(1) + 'c')
         } else {
           // make: bet against a bucket that looks too popular
           const popular = near.slice().sort((a: any, b: any) => b.price - a.price)[Math.floor(Math.random() * 2)]
-          const px = Math.max(0.02, Math.min(0.97, (popular.bestAsk ?? popular.price * 1.1) - rnd(0.002, 0.01)))
+          const rawA = (popular.bestAsk ?? popular.price * 1.1) - rnd(0.002, 0.01); const px = Math.max(0.02, Math.min(0.97, popular.bestBid !== null ? Math.max(rawA, popular.bestBid + 0.002) : rawA))
           await send(t, { ...bk, functionName: 'post', args: [BigInt(sm.id), popular.index, false, Math.round(px * 10000), to6(lot(rnd(60, 260)))] })
           console.log(' ask', sm.id, i, popular.index, (px * 100).toFixed(1) + 'c')
         }

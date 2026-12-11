@@ -181,13 +181,33 @@ export function startMaker() {
     }
   }
 
+  // clear crossed books: when someone bids above someone else's ask, buy the ask and sell into the bid (a plain arbitrage that tightens prices)
+  const arb = async (m: any) => {
+    const open = await q<any>(`select id,outcome,is_bid,price,remaining6 from bk_orders where market_id=$1 and status='open' and remaining6>0 and maker<>$2`, [Number(m.id), me])
+    let budget = 4
+    for (let o = 0; o <= 20 && budget > 0; o++) {
+      const bids = open.filter((r: any) => r.outcome === o && r.is_bid).sort((a: any, b: any) => b.price - a.price)
+      const asks = open.filter((r: any) => r.outcome === o && !r.is_bid).sort((a: any, b: any) => a.price - b.price)
+      if (!bids.length || !asks.length || Number(bids[0].price) <= Number(asks[0].price)) continue
+      const size = BigInt(Math.floor(Math.min(Number(bids[0].remaining6), Number(asks[0].remaining6)) / 10_000)) * 10_000n
+      if (size <= 0n) continue
+      try {
+        const cost = (size * BigInt(asks[0].price)) / 10_000n
+        await send({ ...bk, functionName: 'buy', args: [BigInt(m.id), [BigInt(asks[0].id)], [size], cost + cost / 50n + 10_000n, 0n] })
+        await send({ ...bk, functionName: 'sell', args: [BigInt(m.id), [BigInt(bids[0].id)], [size], 0n] })
+        budget -= 2
+        log('maker', `cleared crossed book #${m.id}/${o} ${Number(size) / 1e6} shares`)
+      } catch (e) { log('maker', `arb #${m.id}/${o}`, (e as Error).message.slice(0, 90)) }
+    }
+  }
+
   const claimed = new Set<number>()
   const tick = async () => {
     if (!setup) { await ready(); setup = true }
     const t = now()
     const rows = await q<any>('select * from bk_markets where state=0 order by id')
     for (const m of rows) {
-      if (t >= Number(m.close_time) + 20 && t < Number(m.open_time) - 90) { await requote(m); await tidy(m) }
+      if (t >= Number(m.close_time) + 20 && t < Number(m.open_time) - 90) { await arb(m); await requote(m); await tidy(m) }
     }
     const done = await q<any>('select id from bk_markets where state in (1,2)')
     for (const m of done) {
