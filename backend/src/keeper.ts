@@ -23,6 +23,7 @@ export function startKeeper() {
     if (rc.status !== 'success') throw new Error(`tx reverted ${hash}`)
     return { hash, rc }
   }
+  const quorum = async () => Number(await pub.readContract({ ...orc, functionName: 'quorum' }))
   const round = async (key: Hex) => {
     const [status, price, windowEnds] = (await pub.readContract({ ...orc, functionName: 'roundInfo', args: [key] })) as any
     const [, valid] = (await pub.readContract({ ...orc, functionName: 'aggregate', args: [key] })) as [bigint, bigint]
@@ -61,7 +62,7 @@ export function startKeeper() {
     if (r.status === 'open') {
       await pythReport(s, b.closeTime, 0, closeKey)
       r = await round(closeKey)
-      if (r.valid >= 3) { await send({ ...orc, functionName: 'propose', args: [s.stockId, b.closeTime, 0] }); r = await round(closeKey) }
+      if (r.valid >= (await quorum())) { await send({ ...orc, functionName: 'propose', args: [s.stockId, b.closeTime, 0] }); r = await round(closeKey) }
     }
     if (r.status !== 'final') return
     if (t > b.openTime - 120) return
@@ -97,7 +98,7 @@ export function startKeeper() {
       if (r.status === 'open') {
         await pythReport(s, openTime, 1, key)
         r = await round(key)
-        if (r.valid >= 3) { await send({ ...orc, functionName: 'propose', args: [row.stock_id, openTime, 1] }); r = await round(key); log('keeper', `${row.ticker} open proposed ${Number(r.price) / 1e8}`) }
+        if (r.valid >= (await quorum())) { await send({ ...orc, functionName: 'propose', args: [row.stock_id, openTime, 1] }); r = await round(key); log('keeper', `${row.ticker} open proposed ${Number(r.price) / 1e8}`) }
       }
       if (r.status === 'proposed' && t >= r.windowEnds) { await send({ ...orc, functionName: 'finalize', args: [row.stock_id, openTime] }); r = await round(key) }
       if (r.status === 'final') { const { hash } = await send({ ...gl, functionName: 'settle', args: [BigInt(row.id)] }); log('keeper', `settled #${row.id}`, hash); return }

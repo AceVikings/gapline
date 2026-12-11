@@ -332,6 +332,40 @@
   },
   {
     "type": "function",
+    "name": "buyBatch",
+    "inputs": [
+      {
+        "name": "mid",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "outcomes",
+        "type": "uint8[]",
+        "internalType": "uint8[]"
+      },
+      {
+        "name": "shares6",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "maxTotal6",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "total",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "buyGuard",
     "inputs": [
       {
@@ -1364,6 +1398,35 @@
   },
   {
     "type": "function",
+    "name": "quoteBuyBatch",
+    "inputs": [
+      {
+        "name": "mid",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "outcomes",
+        "type": "uint8[]",
+        "internalType": "uint8[]"
+      },
+      {
+        "name": "shares6",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "total",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "quoteGuard",
     "inputs": [
       {
@@ -1576,6 +1639,40 @@
       },
       {
         "name": "fee",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "sellBatch",
+    "inputs": [
+      {
+        "name": "mid",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "outcomes",
+        "type": "uint8[]",
+        "internalType": "uint8[]"
+      },
+      {
+        "name": "shares6",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "minTotal6",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "total",
         "type": "uint256",
         "internalType": "uint256"
       }

@@ -452,6 +452,43 @@ contract Gapline is ERC1155, Ownable, ReentrancyGuard {
         address(usdc).safeTransfer(msg.sender, proceeds - fee);
     }
 
+    uint256 internal constant MAX_BATCH = 27;
+
+    /// @notice buy `shares6` of each listed outcome in one transaction (a price range = a run of adjacent buckets).
+    ///         Exactly one outcome wins, so the payout is `shares6` whichever listed outcome hits. One USDC pull, one slippage bound.
+    function buyBatch(uint256 mid, uint8[] calldata outcomes, uint256 shares6, uint256 maxTotal6) external nonReentrant gate returns (uint256 total) {
+        uint256 n = outcomes.length;
+        if (n == 0 || n > MAX_BATCH) revert BadParams();
+        for (uint256 i; i < n; i++) {
+            for (uint256 j; j < i; j++) if (outcomes[j] == outcomes[i]) revert BadParams();
+            (uint256 cost, uint256 fee) = _buy(mid, outcomes[i], shares6);
+            total += cost + fee;
+        }
+        if (total > maxTotal6) revert Slippage();
+        address(usdc).safeTransferFrom(msg.sender, address(this), total);
+    }
+
+    /// @notice sell several positions in one transaction. `minTotal6` bounds the combined net proceeds.
+    function sellBatch(uint256 mid, uint8[] calldata outcomes, uint256[] calldata shares6, uint256 minTotal6) external nonReentrant gate returns (uint256 total) {
+        uint256 n = outcomes.length;
+        if (n == 0 || n > MAX_BATCH || shares6.length != n) revert BadParams();
+        for (uint256 i; i < n; i++) {
+            for (uint256 j; j < i; j++) if (outcomes[j] == outcomes[i]) revert BadParams();
+            (uint256 proceeds, uint256 fee) = _sell(mid, outcomes[i], shares6[i]);
+            if (proceeds < fee) revert Slippage();
+            total += proceeds - fee;
+        }
+        if (total < minTotal6) revert Slippage();
+        address(usdc).safeTransfer(msg.sender, total);
+    }
+
+    /// @notice dry run of buyBatch for the app (eth_call): total cost including fees, with price impact between legs.
+    function quoteBuyBatch(uint256 mid, uint8[] calldata outcomes, uint256 shares6) external returns (uint256 total) {
+        uint256 n = outcomes.length;
+        if (n == 0 || n > MAX_BATCH) revert BadParams();
+        for (uint256 i; i < n; i++) { (uint256 c, uint256 f) = _buyDry(mid, outcomes[i], shares6); total += c + f; }
+    }
+
     /// @notice dry run for the app: same maths, nothing is pulled; call with eth_call.
     function quoteBuy(uint256 mid, uint8 outcome, uint256 shares6) external returns (uint256 cost, uint256 fee) {
         (cost, fee) = _buyDry(mid, outcome, shares6);

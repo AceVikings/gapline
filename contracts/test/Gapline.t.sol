@@ -264,4 +264,65 @@ contract GaplineTest is Test {
         assertGt(s.es99, 0);
         assertFalse(s.censored);
     }
+
+    function testBatchBuyRangePaysSameWhicheverBucketHits() public {
+        (uint256 id,) = _create(0);
+        uint8[] memory os = new uint8[](3);
+        os[0] = 9; os[1] = 10; os[2] = 11;
+        vm.startPrank(alice);
+        uint256 bal0 = usdc.balanceOf(alice);
+        uint256 snap = vm.snapshotState();   // quoteBuyBatch mutates state; the app calls it with eth_call
+        uint256 quoted = g.quoteBuyBatch(id, os, 50e6);
+        vm.revertToState(snap);
+        uint256 total = g.buyBatch(id, os, 50e6, quoted + 1e6);
+        assertEq(total, quoted, "dry run equals real");
+        assertEq(bal0 - usdc.balanceOf(alice), total, "one pull");
+        for (uint256 i; i < 3; i++) assertEq(g.balanceOf(alice, (id << 8) | os[i]), 50e6);
+        vm.stopPrank();
+        // settle in the right-hand bucket of the range (+0.4%): payout is 50 either way
+        vm.warp(openT);
+        _final(openT, 1, 20080000000);
+        vm.warp(block.timestamp + 21 minutes);
+        oracle.finalize(AAPL, openT);
+        g.settle(id);
+        vm.prank(alice);
+        assertEq(g.claim(id), 50e6);
+    }
+
+    function testBatchBuyAndSellGuards() public {
+        (uint256 id,) = _create(0);
+        uint8[] memory os = new uint8[](2);
+        os[0] = 10; os[1] = 10;
+        vm.prank(alice);
+        vm.expectRevert(Gapline.BadParams.selector);
+        g.buyBatch(id, os, 10e6, 1000e6);                 // duplicate outcome
+        os[1] = 11;
+        vm.prank(alice);
+        vm.expectRevert(Gapline.Slippage.selector);
+        g.buyBatch(id, os, 10e6, 1e6);                    // bound too tight
+        vm.prank(alice);
+        g.buyBatch(id, os, 10e6, 1000e6);
+        uint256[] memory sh = new uint256[](2);
+        sh[0] = 10e6; sh[1] = 10e6;
+        uint256 b0 = usdc.balanceOf(alice);
+        vm.prank(alice);
+        uint256 got = g.sellBatch(id, os, sh, 0);
+        assertEq(usdc.balanceOf(alice) - b0, got);
+        assertEq(g.balanceOf(alice, (id << 8) | 10), 0);
+        // outsider without attestation cannot batch
+        vm.prank(address(0xBEEF));
+        vm.expectRevert(Gapline.NotAttested.selector);
+        g.buyBatch(id, os, 1e6, 1000e6);
+    }
+
+    function testQuorumConfigurable() public {
+        assertEq(oracle.quorum(), 3);
+        vm.expectRevert(GapOracle.NoQuorum.selector);
+        oracle.setQuorum(1);
+        oracle.setQuorum(2);
+        assertEq(oracle.quorum(), 2);
+        vm.prank(alice);
+        vm.expectRevert();
+        oracle.setQuorum(3);
+    }
 }

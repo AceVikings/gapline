@@ -1,14 +1,20 @@
 import pg from 'pg'
 import { readFileSync } from 'node:fs'
-import { config } from './config.js'
+import { config, deployment } from './config.js'
 
 // TLS to RDS is verified against the AWS RDS CA bundle; sslmode in the URL is dropped so it cannot override this.
 const dbUrl = config.databaseUrl.replace(/([?&])sslmode=[^&]*&?/, '$1').replace(/[?&]$/, '')
 const ssl = config.dbSsl ? { ca: readFileSync(new URL('../certs/rds-global-bundle.pem', import.meta.url), 'utf8'), rejectUnauthorized: true } : undefined
-export const pool = new pg.Pool({ connectionString: dbUrl, ssl, max: 10 })
+// Each contract deployment gets its own schema (gl_<first 8 hex of the Gapline address>), so redeploying never touches older data.
+export const schema = process.env.DATABASE_SCHEMA || `gl_${deployment().gapline.slice(2, 10).toLowerCase()}`
+if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error('bad DATABASE_SCHEMA')
+export const pool = new pg.Pool({ connectionString: dbUrl, ssl, max: 10, options: `-c search_path=${schema}` })
 export const q = <T = any>(text: string, params: any[] = []) => pool.query(text, params).then((r) => r.rows as T[])
 
 export async function migrate() {
+  const admin = new pg.Pool({ connectionString: dbUrl, ssl, max: 1 })
+  await admin.query(`create schema if not exists ${schema}`)
+  await admin.end()
   await pool.query(`
   create table if not exists kv (k text primary key, v text not null);
   create table if not exists markets (

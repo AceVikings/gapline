@@ -22,7 +22,7 @@ export function QuickBet({ market, balance, allowance, refresh, holdings }: {
   const now = useNow()
   const [stake, setStake] = useState(10)
   const [range, setRange] = useState<[number, number]>([9, 11]) // inclusive bucket indices
-  const [plan, setPlan] = useState<{ shares: bigint; costs: bigint[]; total: bigint; err?: string } | null>(null)
+  const [plan, setPlan] = useState<{ shares: bigint; total: bigint; limit: bigint; err?: string } | null>(null)
   const [step, setStep] = useState('')
   const approveTx = useTx()
   const buyTx = useTx(refresh)
@@ -48,18 +48,17 @@ export function QuickBet({ market, balance, allowance, refresh, holdings }: {
       try {
         const stakeU = BigInt(stake) * 1_000_000n
         const addr = app.config!.contracts.gapline
-        const quoteAll = async (sh: bigint) => Promise.all(picked.map(async (b) => {
-          const r = await app.publicClient!.simulateContract({ address: addr, abi: gaplineAbi, functionName: 'quoteBuy', args: [BigInt(market.id), b.index, sh], account: app.account ?? DEAD })
-          const [c, f] = r.result as [bigint, bigint]
-          return c + f
-        }))
-        const sum = (a: bigint[]) => a.reduce((x, y) => x + y, 0n)
+        const outs = picked.map((b) => b.index)
+        const quote = async (sh: bigint) => {
+          const r = await app.publicClient!.simulateContract({ address: addr, abi: gaplineAbi, functionName: 'quoteBuyBatch', args: [BigInt(market.id), outs, sh], account: app.account ?? DEAD })
+          return r.result as bigint
+        }
         let shares = (stakeU * 1_000_000n) / BigInt(Math.max(1, Math.round(chance * 1_000_000 * 1.006)))
-        let costs = await quoteAll(shares)
-        shares = (shares * stakeU * 998n) / (sum(costs) * 1000n)  // rescale once for price impact, keep just under the stake
-        costs = await quoteAll(shares)
-        if (live) setPlan({ shares, costs, total: sum(costs) })
-      } catch (e) { if (live) setPlan({ shares: 0n, costs: [], total: 0n, err: parseError(e) }) }
+        let total = await quote(shares)
+        shares = (shares * stakeU * 998n) / (total * 1000n)  // rescale once for price impact, keep just under the stake
+        total = await quote(shares)
+        if (live) setPlan({ shares, total, limit: (total * 10_100n) / 10_000n })
+      } catch (e) { if (live) setPlan({ shares: 0n, total: 0n, limit: 0n, err: parseError(e) }) }
     }, 300)
     return () => { live = false; clearTimeout(t) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,19 +87,13 @@ export function QuickBet({ market, balance, allowance, refresh, holdings }: {
 
   const place = async () => {
     if (!plan || plan.err) return
-    const limits = plan.costs.map((c) => (c * 103n) / 100n)
-    const need = limits.reduce((x, y) => x + y, 0n)
-    if (allowance < need) {
+    if (allowance < plan.limit) {
       setStep('Approve USDC in your wallet first…')
-      const ok = await approveTx.run('Approve USDC', { address: app.config!.contracts.usdc, abi: usdcAbi, functionName: 'approve', args: [app.config!.contracts.gapline, need * 20n] })
+      const ok = await approveTx.run('Approve USDC', { address: app.config!.contracts.usdc, abi: usdcAbi, functionName: 'approve', args: [app.config!.contracts.gapline, plan.limit * 20n] })
       if (!ok) { setStep(''); return }
     }
-    for (let i = 0; i < picked.length; i++) {
-      setStep(picked.length > 1 ? `Confirm bet ${i + 1} of ${picked.length} in your wallet…` : '')
-      const ok = await buyTx.run(picked.length > 1 ? `Bet ${i + 1} of ${picked.length}` : 'Place bet', { address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'buy', args: [BigInt(market.id), picked[i].index, plan.shares, limits[i]] })
-      if (!ok) { setStep(i > 0 ? `Only ${i} of ${picked.length} parts went through. What you hold is listed below.` : ''); return }
-    }
     setStep('')
+    await buyTx.run('Place bet', { address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'buyBatch', args: [BigInt(market.id), picked.map((b) => b.index), plan.shares, plan.limit] })
   }
   const busy = ['signing', 'pending'].includes(approveTx.state.phase) || ['signing', 'pending'].includes(buyTx.state.phase)
   const payout = plan && !plan.err ? Number(plan.shares) / 1e6 : null
@@ -153,7 +146,7 @@ export function QuickBet({ market, balance, allowance, refresh, holdings }: {
       <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
         <div className="num text-lg">
           {payout !== null ? <>Pay <b>{usd(Number(plan!.total) / 1e6)}</b> to win <b>{usd(payout)}</b> if {market.ticker} opens {dollars(loPrice)}–{dollars(hiPrice)}.</> : plan?.err ? <span role="alert">{plan.err}</span> : 'Getting a price…'}
-          {payout !== null && <div className="muted text-sm">Includes the 0.5% fee. {picked.length > 1 ? `Placed as ${picked.length} small bets, one confirmation each. ` : ''}You can sell early any time before the freeze.</div>}
+          {payout !== null && <div className="muted text-sm">Includes the 0.5% fee. {picked.length > 1 ? `${picked.length} ranges in one transaction. ` : ''}You can sell early any time before the freeze.</div>}
         </div>
         {app.ready ? (
           <button className="btn" disabled={!trading || busy || !plan || !!plan.err || !!short} onClick={place}>
@@ -184,7 +177,13 @@ function Positions({ market, holdings, refresh, trading }: { market: MarketDetai
       return await tx.run('Sell position', { address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'sell', args: [BigInt(market.id), o, v, minOut] })
     } catch (e) { void e; return false }
   }
-  const sellEverything = async () => { for (const { o, v } of rows) if (!(await sellAll(o, v))) return }
+  const sellEverything = async () => {
+    try {
+      const outs = rows.map((r) => r.o), shares = rows.map((r) => r.v)
+      const r = await app.publicClient!.simulateContract({ address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'sellBatch', args: [BigInt(market.id), outs, shares, 0n], account: app.account! })
+      await tx.run('Sell everything', { address: app.config!.contracts.gapline, abi: gaplineAbi, functionName: 'sellBatch', args: [BigInt(market.id), outs, shares, ((r.result as bigint) * 99n) / 100n] })
+    } catch (e) { void e }
+  }
   return (
     <div className="hair-t mt-8 pt-6">
       <div className="mb-3 flex items-center justify-between"><div className="mono muted">Your bets in this market</div>

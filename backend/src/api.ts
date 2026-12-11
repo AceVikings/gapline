@@ -278,7 +278,7 @@ export async function buildApi() {
     const [info, agg] = await Promise.all([pub.readContract({ ...orc, functionName: 'roundInfo', args: [key] }) as Promise<any>, pub.readContract({ ...orc, functionName: 'aggregate', args: [key] }) as Promise<[bigint, bigint]>])
     const reps = await q('select source,price,tx_hash from oracle_reports where round_key=$1 order by id', [key])
     return { ticker, ts, kind: kind === 0 ? 'close' : 'open', status: ROUND[Number(info[0])], price: Number(info[0]) === 3 ? info[1].toString() : null, windowEnds: Number(info[2]) || null,
-      reports: reps.map((r: any) => ({ source: labelFor(r.source), label: labelFor(r.source) === 'pyth' ? 'Pyth' : `resolver ${r.source.slice(0, 8)}…`, price: r.price, txHash: r.tx_hash })), validSources: Number(agg[1]), quorum: 3 }
+      reports: reps.map((r: any) => ({ source: labelFor(r.source), label: labelFor(r.source) === 'pyth' ? 'Pyth' : `resolver ${r.source.slice(0, 8)}…`, price: r.price, txHash: r.tx_hash })), validSources: Number(agg[1]), quorum: Number(await pub.readContract({ ...orc, functionName: 'quorum' })) }
   }
   app.get('/api/oracle/round', async (req: any, reply) => {
     const s = byTicker(String(req.query.ticker)); if (!s) return reply.code(404).send({ error: 'unknown ticker' })

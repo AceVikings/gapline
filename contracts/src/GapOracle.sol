@@ -20,7 +20,8 @@ contract GapOracle is Ownable {
 
     uint8 public constant KIND_CLOSE = 0;
     uint8 public constant KIND_OPEN = 1;
-    uint256 public constant QUORUM = 3;
+    /// @notice minimum valid sources before a round can be proposed. Default 3 (spec); the owner may lower it to 2 for a testnet demo.
+    uint256 public quorum = 3;
     uint256 public constant MAX_DEVIATION_BPS = 50; // 0.5%
     uint256 public constant DISPUTE_WINDOW = 20 minutes;
     uint256 public constant PYTH_WINDOW = 120;
@@ -84,6 +85,7 @@ contract GapOracle is Ownable {
     }
 
     function setPythFeed(bytes32 stockId, bytes32 feedId) external onlyOwner { pythFeed[stockId] = feedId; }
+    function setQuorum(uint256 q) external onlyOwner { if (q < 2 || q > 7) revert NoQuorum(); quorum = q; }
     function setBonds(uint256 r, uint256 c) external onlyOwner { resolverBond = r; challengerBond = c; }
 
     function addResolver(address r) external onlyOwner {
@@ -155,7 +157,7 @@ contract GapOracle is Ownable {
     function aggregate(bytes32 k) public view returns (uint64 price, uint256 valid) {
         Round storage r = rounds[k];
         uint256 n = r.prices.length;
-        if (n < QUORUM) return (0, 0);
+        if (n < quorum) return (0, 0);
         uint64[] memory a = new uint64[](n);
         for (uint256 i; i < n; i++) a[i] = r.prices[i];
         uint64 med = _median(a, n);
@@ -165,7 +167,7 @@ contract GapOracle is Ownable {
             uint256 d = a[i] > med ? a[i] - med : med - a[i];
             if (d * 10_000 <= uint256(med) * MAX_DEVIATION_BPS) b[m++] = a[i];
         }
-        if (m < QUORUM) return (0, m);
+        if (m < quorum) return (0, m);
         return (_median(b, m), m);
     }
 
@@ -184,7 +186,7 @@ contract GapOracle is Ownable {
         Round storage r = rounds[k];
         if (r.status != Status.Open) revert BadStatus();
         (uint64 p, uint256 valid) = aggregate(k);
-        if (valid < QUORUM) revert NoQuorum();
+        if (valid < quorum) revert NoQuorum();
         r.price = p;
         if (kind == KIND_CLOSE) {
             r.status = Status.Final;

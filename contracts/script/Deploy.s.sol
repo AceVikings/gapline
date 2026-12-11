@@ -30,6 +30,7 @@ contract Deploy is Script {
             0x5a48c03e9b9cb337801073ed9d166817473697efff0d138874e0f6a33d6d5aa6,
             0x78a3e3b8e676a8f73c439f5d749737034b139bbbe899ba5775216fba596607fe
         ];
+        oracle.setQuorum(vm.envOr("QUORUM", uint256(3))); // spec default 3; testnet demo may run with 2
         for (uint256 i; i < 7; i++) oracle.setPythFeed(keccak256(bytes(tick[i])), feed[i]);
 
         g.setKeeper(keeper);
