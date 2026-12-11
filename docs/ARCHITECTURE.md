@@ -15,6 +15,9 @@
 - **Compliance gate.** `attest(termsHash)` is required to trade; a keeper-managed block list exists. The API screens by country and the sanctions oracle.
 - **No on-chain sorted book.** The app and API sort offers and pass ids; the contract validates price, market and ownership. A stale id simply fills less, and `minEach` reverts if a range gets less than promised.
 
+## GapBookV2 and token-backed offers
+`GapBookV2` is `GapBook` plus covered offers: a maker backs the against side with a tokenized stock, the buyer still pays USDC, and a winning share redeems a USDC part plus a token part worth exactly $1 at the open. Both books run side by side (separate tables per book, one keeper and one market-maker loop for both). Maths, edge cases and tests: [COVERED.md](COVERED.md).
+
 ## GapOracle
 Bonded resolvers (`postBond`, `addResolver`) each report a price per `(stock, timestamp, close|open)` round. The median of valid reports is proposed once the quorum is reached (`quorum()`, owner-settable between 2 and 7, default 3), challengeable inside a window with a bond, then finalised. Optional Pyth reports are supported where a feed exists.
 
@@ -29,4 +32,4 @@ Bonded resolvers (`postBond`, `addResolver`) each report a price per `(stock, ti
 React + wagmi/RainbowKit. The market page reads the book from the API, builds the cheapest fills client-side (`lib/book.ts`) and sends the transaction straight to `GapBook`. Everything the user signs is a plain contract call.
 
 ## Testing
-`forge test` (23 tests: lifecycle, solvency, void, batch, quorum, gates) and a browser test in `e2e/` that runs the full flow on the live app with a throwaway wallet.
+`forge test` (43 tests: lifecycle, solvency, void, batch, quorum, gates, and covered offers including a fuzz test on value conservation) and a browser test in `e2e/` that runs the full flow on the live app with a throwaway wallet.

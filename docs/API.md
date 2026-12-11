@@ -3,7 +3,10 @@
 **Peer-to-peer venue (default):**
 - `GET /api/book/markets?status=trading|settled|void|all` list of markets with buckets (`price` = the crowd's normalised chance from the book).
 - `GET /api/book/markets/:id` market detail: `buckets[{ index, label, loGap, hiGap, price, bestBid, bestAsk, bidShares, askShares, last }]`, open `orders[{ id, maker, outcome, isBid, price, shares }]`, recent `trades`, `volumeUsd`, `traders`, `fills`, `crowd{ expectedGap, expectedOpen, low80, high80 }`, `shadow`.
-- `GET /api/book/orders?maker=0x…` open offers of one wallet.
+- `GET /api/book/orders?maker=0x…` open offers of one wallet (`covered`, `lockedTokens` on token-backed ones).
+- `GET /api/book/covered?maker=0x…` a wallet's token-backed offers with what is locked and, once the market is over, what was paid in tokens, returned and earned.
+- Markets whose offers can be backed by tokens carry `collateral{ token, symbol, muPpm, decimals, test }`.
+- `?venue=v1|v2` on any `/api/book/*` or `/api/config` call picks the book contract (v1: USDC offers, v2: adds token-backed offers). The default is what `bookVersion` in `shared/deployment.84532.json` says.
 - `GET /api/config` also returns `contracts.gapbook`.
 
 The sections below describe the earlier LMSR venue's endpoints, which are still served for the fallback pages (`/lmsr/:id`).

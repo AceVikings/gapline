@@ -20,6 +20,17 @@ const SECTIONS: [string, string, React.ReactNode][] = [
       <p>Gapline does not hold or trade the tokens. Today only TSLAc exists among the stocks with live markets; the page says so for the others.</p>
     </>
   )],
+  ['covered', 'Backing an offer with tokenized stock', (
+    <>
+      <p>Whoever bets <b>against</b> a price range can put up tokenized stock instead of USDC. The person betting <b>for</b> the range always pays USDC. The against side locks enough tokens to cover its part (one dollar minus the price) at the <b>lowest price inside the range</b>, plus 0.5%, and only pays that part, in tokens at the official open price, if the range hits. If it misses, the maker keeps the buyer's USDC and gets every token back.</p>
+      <ul>
+        <li><b>A winning share is always worth exactly $1 at the open</b>, paid as a USDC part plus a token part. The contract holds enough of both in every outcome.</li>
+        <li><b>Protect, Earn and Collar</b> on a market page turn your holding into orders. Protect buys cover on every range below a floor, sized to what your tokens would lose at each range's worst price. Earn sells the ranges above a cap, backed by your tokens, sized to what they would gain. Collar does both, so your overnight result is never worse than the net premium.</li>
+        <li><b>Edge cases.</b> Partial fills lock tokens in proportion; cancelling returns the unused part; a void market unwinds at cost; the two open-ended tail ranges take USDC only; a change in the token's share multiplier voids the market.</li>
+        <li><b>The token is a test token.</b> Coinbase's tokenized stocks live on Base mainnet and these contracts run on Base Sepolia, so the offers use "TSLAc (test)" with a free faucet in the app. The balance, price feed and token record shown on market pages are the real mainnet ones. Real tokens could be connected later by address after checking their transfer rules (issuers can pause or restrict them).</li>
+      </ul>
+    </>
+  )],
   ['returns', 'How returns work', (
     <>
       <p>Every share pays $1 if its price range wins and nothing otherwise, so your return is set by the price you paid. Pay 40¢ per share and a win returns $1 (a 2.5x payout, +150%); pay 10¢ and it returns 10x. The price is whatever the offers you fill ask, so the same $10 can return more or less depending on the order book at that moment.</p>

@@ -1,12 +1,15 @@
 // Seeds the peer-to-peer book with real onchain activity from team-operated testnet wallets: they post offers to each other and
 // take each other's offers, so prices, depth and volume come from actual orders and fills. Re-runnable.
 // env: DEPLOYER_KEY, SEED_KEYS (comma list), RPC_URL, CHAIN_ID, API_URL, [MARKET_ID], [ROUNDS]
-import { pub, walletFor, bk, erc, termsHash } from '../src/chain.js'
+import { pub, walletFor, bk as bk1, bk2, erc, termsHash } from '../src/chain.js'
+
+const VENUE = process.env.VENUE === 'v2' ? 'v2' : 'v1'   // v2 = the book that also takes token-backed offers
+const bk = VENUE === 'v2' ? bk2 : bk1
 
 const API = (process.env.API_URL ?? 'http://localhost:8787').replace(/\/$/, '')
 const get = async (p: string): Promise<any> => {
   for (let i = 0; ; i++) {
-    try { const r = await fetch(API + p); if (!r.ok) throw new Error(`${p} ${r.status}`); return await r.json() } catch (e) { if (i >= 6) throw e; await new Promise((r) => setTimeout(r, 4000)) }
+    try { const r = await fetch(API + p + (p.includes('?') ? '&' : '?') + 'venue=' + VENUE); if (!r.ok) throw new Error(`${p} ${r.status}`); return await r.json() } catch (e) { if (i >= 6) throw e; await new Promise((r) => setTimeout(r, 4000)) }
   }
 }
 const owner = walletFor(process.env.DEPLOYER_KEY as `0x${string}`)
@@ -54,7 +57,7 @@ for (const sm of (await get('/api/book/markets')) as any[]) {
           const fills: { id: string; shares: number }[] = []
           let want = lot(rnd(30, 160)), ok = true
           for (const o of outs) {
-            const asks = m.orders.filter((x: any) => !x.isBid && x.outcome === o).sort((a: any, b: any) => a.price - b.price)
+            const asks = m.orders.filter((x: any) => !x.isBid && !x.covered && x.outcome === o).sort((a: any, b: any) => a.price - b.price)
             let need = want
             for (const a of asks) { if (need < 0.01) break; const take = lot(Math.min(need, a.shares)); if (take > 0) { fills.push({ id: a.id, shares: take }); need -= take } }
             if (need > 0.01) ok = false
