@@ -13,7 +13,7 @@ import { roundKey, now, log, sleep } from './util.js'
 const STATE = ['trading', 'settled', 'void'] as const
 const KIND = ['weekend', 'holiday', 'earnings', 'macro', 'overnight'] as const
 const usd = (x: bigint | number | string) => Number(x) / 1e6
-const FIRST = 5, LAST = 15 // buckets the maker quotes: -3.75%..+3.75% where nearly all the probability sits
+const FIRST = 0, LAST = 20 // the maker quotes every bucket: deep in the middle, thin in the tails
 
 export async function migrateBook() {
   await q(`
@@ -226,16 +226,44 @@ async function bookSummary(row: any) {
   })
   const tot = buckets.reduce((a: number, b: any) => a + b.price, 0) || 1
   for (const b of buckets) b.price = b.price / tot // normalised crowd distribution
-  return { orders, buckets, stat: stat[0], lastPx }
+  const depthUsd = orders.filter((o: any) => !o.is_bid).reduce((a: number, o: any) => a + (Number(o.remaining6) / 1e6) * (o.price / 10000), 0)
+  return { orders, buckets, stat: stat[0], lastPx, depthUsd }
 }
 
-function summaryRow(row: any, s: { stat: any }) {
+/** Shadow-style summary computed from the crowd's own prices (normalised bucket mids). */
+function shadowOf(row: any, buckets: any[], depthUsd: number, fills: number) {
+  const last = Number(row.last_close)
+  const lo_ = (b: any) => Math.max(b.loGap ?? -300000, -300000), hi_ = (b: any) => Math.min(b.hiGap ?? 300000, 300000)
+  const g = (b: any) => (lo_(b) + hi_(b)) / 2
+  const mean = buckets.reduce((a, b) => a + b.price * g(b), 0)
+  const quant = (q: number) => {
+    let c = 0
+    for (const b of buckets) {
+      const lo = lo_(b), hi = hi_(b)
+      if (c + b.price >= q) return lo + ((q - c) / Math.max(b.price, 1e-9)) * (hi - lo)
+      c += b.price
+    }
+    return 300000
+  }
+  const q01 = quant(0.01)
+  let tailMass = 0, tailSum = 0
+  for (const b of buckets) if (hi_(b) <= q01 + 1) { tailMass += b.price; tailSum += b.price * g(b) }
+  const es = tailMass > 0 ? tailSum / tailMass : q01
+  const at = (ppm: number) => BigInt(Math.round(last * (1 + ppm / 1e6))).toString()
+  return {
+    expected: at(mean), low80: at(quant(0.1)), high80: at(quant(0.9)), expectedGap: Math.round(mean), vao95: Math.round(quant(0.05)), vao99: Math.round(q01), es99: Math.round(Math.abs(es)),
+    confidence: Math.max(10, Math.min(95, Math.round(30 + depthUsd / 150 + fills * 1.5))), censored: false,
+  }
+}
+
+function summaryRow(row: any, s: { stat: any; buckets?: any[]; depthUsd?: number }) {
   return {
     id: Number(row.id), ticker: row.ticker, stockId: row.stock_id, kind: KIND[Number(row.kind)], state: STATE[Number(row.state)],
     closeTime: Number(row.close_time), openTime: Number(row.open_time), tradingOpensAt: Number(row.close_time), freezeAt: Number(row.open_time) - 60,
     lastClose: row.last_close.toString(), openPrice: row.state === 1 ? row.open_price?.toString() ?? null : null, winnerBucket: row.state === 1 ? Number(row.winner) : null,
     scalePpm: Number(row.scale_ppm), volumeUsd: Number(s.stat.vol) / 1e6, traders: Number(s.stat.takers), fills: Number(s.stat.n), lastTradeAt: s.stat.last ? Number(s.stat.last) : null,
-    venue: 'book',
+    venue: 'book', vaultId: 0, vaultName: 'Peer-to-peer', surcharge: false, bUsd: s.depthUsd ?? 0, lockUsd: 0, winnerLeaf: null,
+    shadow: s.buckets ? shadowOf(row, s.buckets, s.depthUsd ?? 0, Number(s.stat.n)) : undefined,
   }
 }
 
@@ -243,7 +271,7 @@ export function registerBookRoutes(app: any) {
   app.get('/api/book/markets', async (req: any) => {
     const status = req.query.status ?? 'trading'
     const rows = await q<any>(`select * from bk_markets ${status === 'all' ? '' : `where state=${['trading', 'settled', 'void'].indexOf(status)}`} order by close_time desc, id desc limit 100`)
-    return Promise.all(rows.map(async (r: any) => { const b = await bookSummary(r); return { ...summaryRow(r, b), buckets: b.buckets.map((x: any) => ({ index: x.index, price: x.price })) } }))
+    return Promise.all(rows.map(async (r: any) => { const b = await bookSummary(r); return { ...summaryRow(r, b), buckets: b.buckets.map((x: any) => ({ index: x.index, label: x.label, loGap: x.loGap, hiGap: x.hiGap, price: x.price, kind: x.kind })), leaves: [], trades: [], history: [], oracle: { closeRound: null, openRound: null }, vaultStats: null } }))
   })
 
   app.get('/api/book/markets/:id', async (req: any, reply: any) => {
@@ -258,7 +286,7 @@ export function registerBookRoutes(app: any) {
     for (const x of bb) { c += x.price; if (low === null && c >= 0.1) low = x.loGap ?? -150000; if (high === null && c >= 0.9) high = x.hiGap ?? 150000 }
     const last = Number(row.last_close) / 1e8
     return {
-      ...summaryRow(row, b), buckets: b.buckets,
+      ...summaryRow(row, b), buckets: b.buckets, leaves: [], history: [], oracle: { closeRound: null, openRound: null }, vaultStats: null,
       orders: b.orders.map((o: any) => ({ id: o.id.toString(), maker: o.maker, outcome: o.outcome, isBid: o.is_bid, price: o.price / 10000, shares: Number(o.remaining6) / 1e6 })),
       trades: trades.map((t: any) => ({ txHash: t.tx_hash, taker: t.taker, maker: t.maker, outcome: t.outcome, takerBuysYes: t.taker_buys_yes, price: t.price / 10000, shares: Number(t.shares6) / 1e6, feeUsd: Number(t.fee6) / 1e6, ts: Number(t.ts) })),
       crowd: { expectedGap: mean, expectedOpen: last * (1 + mean), low80: low !== null ? last * (1 + low / 1e6) : null, high80: high !== null ? last * (1 + high / 1e6) : null },
