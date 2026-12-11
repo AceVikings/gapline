@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp, useAsync, useNow, useTx } from '../state/app'
 import { gapbookAbi, usdcAbi } from '../lib/contracts'
@@ -300,7 +300,9 @@ export function BookPositions({ market: m, holdings, orders, refresh }: { market
 export function MyOffers({ market: m, refresh }: { market: BookMarketDetail; refresh: () => void }) {
   const app = useApp()
   const tx = useTx(refresh)
-  const { data } = useAsync(async () => (app.account ? api.bookOrders(app.account) : []), [app.account, app.version, m.orders.length], 0)
+  const { data, reload } = useAsync(async () => (app.account ? api.bookOrders(app.account) : []), [app.account, app.version, m.orders.length], 0)
+  // the indexer trails the chain by a few seconds: re-check shortly after anything you just did
+  useEffect(() => { const ids = [2000, 4000, 6500, 9500].map((ms) => setTimeout(reload, ms)); return () => ids.forEach(clearTimeout) }, [app.version])
   const mine = (data ?? []).filter((o) => o.marketId === m.id)
   if (!mine.length) return null
   return (
