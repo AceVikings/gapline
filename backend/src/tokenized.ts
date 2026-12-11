@@ -3,6 +3,7 @@
 import { createPublicClient, http, parseAbi, type Address } from 'viem'
 import { base } from 'viem/chains'
 import { log } from './util.js'
+import { dep } from './chain.js'
 
 const API = 'https://api.coinbase.com/v1/tokenized-stocks'
 const mainnet = createPublicClient({ chain: base, transport: http(process.env.MAINNET_RPC_URL || 'https://mainnet.base.org', { retryCount: 2 }) })
@@ -46,4 +47,12 @@ export async function tokenizedFor(ticker: string, holder?: string) {
       holderBalance: bal === null ? null : Number(bal) / 10 ** t.decimals,
     }
   } catch (e) { log('tokenized', ticker, (e as Error).message.slice(0, 120)); return { ticker, symbol: ticker + 'c', available: false, error: true } }
+}
+
+/** The test token behind token-backed offers on Base Sepolia, with the share multiplier read from the live Coinbase token record (default 1). */
+export async function tokenCfg(ticker: string): Promise<{ address: Address; muPpm: number } | null> {
+  if (!dep.tslaTest || ticker !== 'TSLA') return null
+  let mu = 1
+  try { const t = (await tokens()).get(ticker + 'c'); if (t && t.multiplier > 0) mu = t.multiplier } catch { /* keep the default */ }
+  return { address: dep.tslaTest, muPpm: Math.round(mu * 1e6) }
 }

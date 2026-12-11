@@ -9,7 +9,7 @@ import { bucketBounds, leafBounds, bucketOfGap, edgePpm } from './gaps.js'
 import { buildPrior, gapSigma } from './prior.js'
 import { roundKey, now } from './util.js'
 import { boundaries } from './calendar.js'
-import { registerBookRoutes } from './book.js'
+import { registerBookRoutes, venueOf } from './book.js'
 import { tokenizedFor } from './tokenized.js'
 
 ;(BigInt.prototype as any).toJSON = function () { return this.toString() }
@@ -36,7 +36,7 @@ export async function buildApi() {
 
   app.get('/api/config', async (req) => ({
     chainId: config.chainId, rpcUrl: config.rpcUrl.split(",")[0].trim(), explorer: config.explorer,
-    contracts: { usdc: dep.usdc, oracle: dep.oracle, gapline: dep.gapline, shadow: dep.shadow, pyth: dep.pyth, gapbook: dep.gapbook ?? null },
+    contracts: { usdc: dep.usdc, oracle: dep.oracle, gapline: dep.gapline, shadow: dep.shadow, pyth: dep.pyth, gapbook: (venueOf(req).addr ?? dep.gapbook) ?? null, covered: venueOf(req).covered ? { token: dep.tslaTest, symbol: 'TSLAc', ticker: 'TSLA', decimals: 8, test: true } : null },
     termsHash, termsVersion: 1, deployBlock: dep.deployBlock, geo: geo(req), minGuardDepthUsd: 3000, feeBps: 50, phase: config.phase,
   }))
 
@@ -47,7 +47,7 @@ export async function buildApi() {
     const b = boundaries(t, 8 * 86400, 0).find((x) => x.closeTime + 600 > t)
     return b ? { kind: b.kind, closeTime: b.closeTime, openTime: b.openTime, marketsOpenAt: b.closeTime + 120 } : null
   })
-  app.get('/api/faucet-info', async () => ({ usdc: dep.usdc, amount: 10000, cooldownSeconds: 86400 }))
+  app.get('/api/faucet-info', async () => ({ usdc: dep.usdc, amount: 10000, cooldownSeconds: 86400, stock: dep.tslaTest ? { address: dep.tslaTest, symbol: 'TSLAc', amount: 25, decimals: 8, test: true } : null }))
 
   // ------------------------------------------------------------------ markets
   async function summary(row: any) {

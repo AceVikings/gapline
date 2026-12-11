@@ -41,7 +41,7 @@ export function deployment(chainId = config.chainId) {
   const p = resolve(root, `shared/deployment.${chainId}.json`)
   if (!existsSync(p)) throw new Error(`missing ${p}; deploy contracts first`)
   return JSON.parse(readFileSync(p, 'utf8')) as {
-    usdc: `0x${string}`; oracle: `0x${string}`; gapline: `0x${string}`; shadow: `0x${string}`; pyth: `0x${string}`; keeper: `0x${string}`; deployBlock: number; chainId: number; gapbook?: `0x${string}`; gapbookBlock?: number
+    usdc: `0x${string}`; oracle: `0x${string}`; gapline: `0x${string}`; shadow: `0x${string}`; pyth: `0x${string}`; keeper: `0x${string}`; deployBlock: number; chainId: number; gapbook?: `0x${string}`; gapbookBlock?: number; gapbookV2?: `0x${string}`; gapbookV2Block?: number; tslaTest?: `0x${string}`; bookVersion?: number
   }
 }
 

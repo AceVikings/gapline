@@ -1,21 +1,36 @@
 // Peer-to-peer book: indexer handlers, market keeper, team market maker, and the read API.
 // Prices are set by posted orders and fills; the maker wallet only quotes around the crowd, it never pools anyone's money.
 import { parseEventLogs, type Hex } from 'viem'
-import { pub, walletFor, bk, orc, erc, dep, termsHash } from './chain.js'
+import { pub, walletFor, bk as bk1, bk2, orc, erc, dep, termsHash, ABI } from './chain.js'
+import { tokenCfg } from './tokenized.js'
 import { config } from './config.js'
-import { q } from './db.js'
+import { q as rawQ } from './db.js'
 import { stocks, byStockId, LAUNCH } from './stocks.js'
 import { boundaries } from './calendar.js'
 import { bucketBounds } from './gaps.js'
 import { buildPrior, gapSigma } from './prior.js'
 import { roundKey, now, log, sleep } from './util.js'
 
+
+// Two book contracts run side by side: v1 (USDC-only offers) and v2 (adds token-backed "covered" offers). Each has its own tables.
+export interface Venue { name: 'v1' | 'v2'; p: string; bk: any; addr?: `0x${string}`; q: <T = any>(sql: string, params?: unknown[]) => Promise<T[]>; covered: boolean }
+const mkVenue = (name: 'v1' | 'v2', p: string, bk: any, addr: `0x${string}` | undefined, covered: boolean): Venue => ({
+  name, p, bk, addr, covered, q: (sql, params) => rawQ(sql.replaceAll('bk_', p), params),
+})
+export const V1 = mkVenue('v1', 'bk_', bk1, dep.gapbook, false)
+export const V2 = mkVenue('v2', 'b2_', bk2, dep.gapbookV2, true)
+export const venues = [V1, V2].filter((v) => v.addr)
+export const activeVenue = () => (dep.bookVersion === 2 && V2.addr ? V2 : V1)
+export const venueOf = (req: any) => (String(req?.query?.venue ?? '') === 'v2' && V2.addr ? V2 : String(req?.query?.venue ?? '') === 'v1' ? V1 : activeVenue())
+
 const STATE = ['trading', 'settled', 'void'] as const
 const KIND = ['weekend', 'holiday', 'earnings', 'macro', 'overnight'] as const
 const usd = (x: bigint | number | string) => Number(x) / 1e6
 const FIRST = 0, LAST = 20 // the maker quotes every bucket: deep in the middle, thin in the tails
 
-export async function migrateBook() {
+export async function migrateBook() { for (const v of venues) await migrateVenue(v) }
+async function migrateVenue(v: Venue) {
+  const q = v.q
   await q(`
   create table if not exists bk_markets (
     id int primary key, ticker text not null, stock_id text not null, kind int not null, close_time bigint not null, open_time bigint not null,
@@ -34,11 +49,15 @@ export async function migrateBook() {
     unique (tx_hash, log_index)
   );
   create index if not exists bk_fills_market on bk_fills(market_id, id desc);
+  alter table bk_markets add column if not exists coll_token text, add column if not exists mu_ppm int;
+  alter table bk_orders add column if not exists covered boolean not null default false, add column if not exists lock_raw numeric not null default 0,
+    add column if not exists settled boolean not null default false, add column if not exists owed_raw numeric, add column if not exists back_raw numeric, add column if not exists premium6 numeric;
   `)
 }
 
 // ---------------------------------------------------------------------------- indexer
-export async function handleBook(e: any, ts: number) {
+export async function handleBook(v: Venue, e: any, ts: number) {
+  const q = v.q
   const a = e.args ?? {}
   switch (e.eventName) {
     case 'MarketCreated': {
@@ -59,6 +78,18 @@ export async function handleBook(e: any, ts: number) {
         [a.id.toString(), Number(a.mid), a.taker.toLowerCase(), a.maker.toLowerCase(), Number(a.outcome), a.takerBuysYes, Number(a.price), a.shares.toString(), a.fee.toString(), ts, e.transactionHash, e.logIndex])
       await q(`update bk_orders set remaining6 = greatest(remaining6 - $2, 0), status = case when remaining6 - $2 <= 0 then 'filled' else status end where id=$1`, [a.id.toString(), a.shares.toString()])
       break
+    case 'CollateralSet':
+      await q('update bk_markets set coll_token=$2, mu_ppm=$3 where id=$1', [Number(a.mid), a.token.toLowerCase(), Number(a.muPpm)])
+      break
+    case 'CoveredPosted':
+      await q('update bk_orders set covered=true, lock_raw=$2 where id=$1', [a.id.toString(), a.locked.toString()])
+      break
+    case 'CoveredCancelled':
+      await q(`update bk_orders set lock_raw = lock_raw - $2 where id=$1`, [a.id.toString(), a.tokensBack.toString()])
+      break
+    case 'CoveredSettled':
+      await q(`update bk_orders set settled=true, status = case when status='open' then 'cancelled' else status end, owed_raw=$2, back_raw=$3, premium6=$4 where id=$1`, [a.id.toString(), a.tokensOwed.toString(), a.tokensBack.toString(), a.premiumUsdc.toString()])
+      break
     case 'Settled':
       await q('update bk_markets set state=1, winner=$2, open_price=$3 where id=$1', [Number(a.mid), Number(a.winner), a.openPrice.toString()])
       break
@@ -69,8 +100,9 @@ export async function handleBook(e: any, ts: number) {
 }
 
 // ---------------------------------------------------------------------------- keeper
-export function startBookKeeper() {
-  if (!dep.gapbook || !config.keeperKey) { log('book', 'book keeper disabled'); return }
+function bookKeeperTick(v: Venue): (() => Promise<void>) | null {
+  const q = v.q, bk = v.bk
+  if (!v.addr || !config.keeperKey) { log('book', `${v.name} keeper disabled`); return null }
   const { client } = walletFor(config.keeperKey)
   const send = async (req: any) => {
     const hash = await client.writeContract(req)
@@ -89,7 +121,10 @@ export function startBookKeeper() {
         if (!ok) continue
         const gm = (await q<{ kind: number }>('select kind from markets where ticker=$1 and close_time=$2', [s.ticker, b.closeTime]))[0]
         const kind = gm ? Number(gm.kind) : b.kind === 'weekend' ? 0 : b.kind === 'holiday' ? 1 : 4
-        const { hash, rc } = await send({ ...bk, functionName: 'createMarket', args: [s.stockId, kind, b.closeTime, b.openTime, s.scalePpm] })
+        const tk = v.covered ? await tokenCfg(s.ticker) : null
+        const { hash, rc } = tk
+          ? await send({ ...bk, functionName: 'createMarketCovered', args: [s.stockId, kind, b.closeTime, b.openTime, s.scalePpm, tk.address, tk.muPpm] })
+          : await send({ ...bk, functionName: 'createMarket', args: [s.stockId, kind, b.closeTime, b.openTime, s.scalePpm] })
         const ev = parseEventLogs({ abi: bk.abi, logs: rc.logs, eventName: 'MarketCreated' })[0] as any
         const sigma = gapSigma(s.annVol, b.kind, b.calendarDays, kind === 2)
         const pr = buildPrior(sigma, s.scalePpm)
@@ -97,13 +132,19 @@ export function startBookKeeper() {
         await q(`insert into bk_markets(id,ticker,stock_id,kind,close_time,open_time,last_close,scale_ppm,created_ts,tx_hash,prior,sigma) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
                  on conflict(id) do update set prior=excluded.prior, sigma=excluded.sigma`,
           [id, s.ticker, s.stockId, kind, b.closeTime, b.openTime, ev.args.lastClose.toString(), s.scalePpm, t, hash, JSON.stringify(pr.prior), sigma])
-        log('book', `market #${id} ${s.ticker} ${b.kind}`)
+        if (tk) await q('update bk_markets set coll_token=$2, mu_ppm=$3 where id=$1', [id, tk.address.toLowerCase(), tk.muPpm])
+        log('book', `${v.name} market #${id} ${s.ticker} ${b.kind}${tk ? ' (token-backed offers on)' : ''}`)
       } catch (e) { log('book', `create ${s.ticker}`, (e as Error).message.slice(0, 140)) }
     }
-    const live = await q<any>('select id,stock_id,open_time from bk_markets where state=0')
+    const live = await q<any>('select id,ticker,stock_id,open_time,mu_ppm from bk_markets where state=0')
     for (const row of live) {
       try {
         const openTime = Number(row.open_time)
+        // a changed share multiplier (split or similar) before the open voids a token-backed market so everyone unwinds at cost
+        if (v.covered && row.mu_ppm) {
+          const cur = await tokenCfg(row.ticker)
+          if (cur && cur.muPpm !== Number(row.mu_ppm) && t < openTime) { await send({ ...bk, functionName: 'voidCorporateAction', args: [BigInt(row.id)] }); log('book', `voided #${row.id}: multiplier changed`); continue }
+        }
         if (t < openTime + 20) continue
         const key = roundKey(row.stock_id, openTime, 1)
         const [ok] = await finalOf(key)
@@ -111,16 +152,20 @@ export function startBookKeeper() {
         if (t > openTime + 86400 + 60) { await send({ ...bk, functionName: 'voidMarket', args: [BigInt(row.id)] }).catch(() => {}) }
       } catch (e) { log('book', `drive #${row.id}`, (e as Error).message.slice(0, 140)) }
     }
+    if (v.covered) { // pay token-backed makers back as soon as their market is over: tokens minus what is owed, plus the premium on a miss
+      const due = await q<any>(`select o.id from bk_orders o join bk_markets m on m.id=o.market_id where o.covered and not o.settled and m.state in (1,2) order by o.id limit 12`)
+      for (const o of due) await send({ ...bk, functionName: 'settleCovered', args: [BigInt(o.id)] }).then(() => log('book', `settled covered offer ${o.id}`)).catch((e) => log('book', `settleCovered ${o.id}`, (e as Error).message.slice(0, 100)))
+    }
   }
-  setInterval(() => tick().catch((e) => log('book', 'tick', e.message)), 30_000)
-  tick().catch(() => {})
+  return tick
 }
 
 // ---------------------------------------------------------------------------- team market maker
 const TICK = 10 // price grid in 1/10000 of $1 the maker uses
 
-export function startMaker() {
-  if (!dep.gapbook || !config.makerKey) { log('maker', 'market maker disabled (no MAKER_KEY)'); return }
+function makerTick(v: Venue): (() => Promise<void>) | null {
+  const q = v.q, bk = v.bk
+  if (!v.addr || !config.makerKey) { log('maker', 'market maker disabled (no MAKER_KEY)'); return null }
   const { account, client } = walletFor(config.makerKey)
   const me = account.address.toLowerCase()
   log('maker', 'running as', account.address)
@@ -217,9 +262,22 @@ export function startMaker() {
       claimed.add(Number(m.id))
     }
   }
-  let busy = false
-  setInterval(async () => { if (busy) return; busy = true; try { await tick() } catch (e) { log('maker', 'tick', (e as Error).message.slice(0, 140)) } finally { busy = false } }, 20_000)
   void sleep
+  return tick
+}
+
+/** One loop per job so the keeper and maker wallets never send two transactions at once (nonce clashes). */
+export function startBookKeeper() {
+  const ticks = venues.map(bookKeeperTick).filter(Boolean) as (() => Promise<void>)[]
+  let busy = false
+  const run = async () => { if (busy) return; busy = true; try { for (const t of ticks) await t().catch((e) => log('book', 'tick', e.message)) } finally { busy = false } }
+  if (ticks.length) { setInterval(run, 30_000); run() }
+}
+export function startMaker() {
+  const ticks = venues.map(makerTick).filter(Boolean) as (() => Promise<void>)[]
+  let busy = false
+  const run = async () => { if (busy) return; busy = true; try { for (const t of ticks) await t().catch((e) => log('maker', 'tick', (e as Error).message.slice(0, 140))) } finally { busy = false } }
+  if (ticks.length) setInterval(run, 20_000)
 }
 
 // ---------------------------------------------------------------------------- read API
@@ -229,9 +287,10 @@ function levels(orders: any[], isBid: boolean) {
   return [...map.entries()].sort((a, b) => (isBid ? b[0] - a[0] : a[0] - b[0])).map(([price, shares]) => ({ price: price / 10000, shares }))
 }
 
-async function bookSummary(row: any) {
+async function bookSummary(v: Venue, row: any) {
+  const q = v.q
   const [orders, fills, stat] = await Promise.all([
-    q<any>(`select id,maker,outcome,is_bid,price,remaining6 from bk_orders where market_id=$1 and status='open' and remaining6>0`, [row.id]),
+    q<any>(`select id,maker,outcome,is_bid,price,remaining6,covered from bk_orders where market_id=$1 and status='open' and remaining6>0`, [row.id]),
     q<any>('select outcome,price from bk_fills where market_id=$1 order by id desc limit 300', [row.id]),
     q<any>('select coalesce(sum(shares6*price/10000),0) vol, count(distinct taker) takers, count(*) n, max(ts) last from bk_fills where market_id=$1', [row.id]),
   ])
@@ -277,28 +336,31 @@ function shadowOf(row: any, buckets: any[], depthUsd: number, fills: number) {
   }
 }
 
+const coll = (row: any) => row.coll_token ? { token: row.coll_token, symbol: tokenSymbol(row.ticker), muPpm: Number(row.mu_ppm), decimals: 8, test: true } : null
 function summaryRow(row: any, s: { stat: any; buckets?: any[]; depthUsd?: number }) {
   return {
     id: Number(row.id), ticker: row.ticker, stockId: row.stock_id, kind: KIND[Number(row.kind)], state: STATE[Number(row.state)],
     closeTime: Number(row.close_time), openTime: Number(row.open_time), tradingOpensAt: Number(row.close_time), freezeAt: Number(row.open_time) - 60,
     lastClose: row.last_close.toString(), openPrice: row.state === 1 ? row.open_price?.toString() ?? null : null, winnerBucket: row.state === 1 ? Number(row.winner) : null,
     scalePpm: Number(row.scale_ppm), volumeUsd: Number(s.stat.vol) / 1e6, traders: Number(s.stat.takers), fills: Number(s.stat.n), lastTradeAt: s.stat.last ? Number(s.stat.last) : null,
-    venue: 'book', vaultId: 0, vaultName: 'Peer-to-peer', surcharge: false, bUsd: s.depthUsd ?? 0, lockUsd: 0, winnerLeaf: null,
+    venue: 'book', collateral: coll(row), vaultId: 0, vaultName: 'Peer-to-peer', surcharge: false, bUsd: s.depthUsd ?? 0, lockUsd: 0, winnerLeaf: null,
     shadow: s.buckets ? shadowOf(row, s.buckets, s.depthUsd ?? 0, Number(s.stat.n)) : undefined,
   }
 }
 
 export function registerBookRoutes(app: any) {
   app.get('/api/book/markets', async (req: any) => {
+    const q = venueOf(req).q, v = venueOf(req)
     const status = req.query.status ?? 'trading'
     const rows = await q<any>(`select * from bk_markets ${status === 'all' ? '' : `where state=${['trading', 'settled', 'void'].indexOf(status)}`} order by close_time desc, id desc limit 100`)
-    return Promise.all(rows.map(async (r: any) => { const b = await bookSummary(r); return { ...summaryRow(r, b), buckets: b.buckets.map((x: any) => ({ index: x.index, label: x.label, loGap: x.loGap, hiGap: x.hiGap, price: x.price, kind: x.kind })), leaves: [], trades: [], history: [], oracle: { closeRound: null, openRound: null }, vaultStats: null } }))
+    return Promise.all(rows.map(async (r: any) => { const b = await bookSummary(v, r); return { ...summaryRow(r, b), buckets: b.buckets.map((x: any) => ({ index: x.index, label: x.label, loGap: x.loGap, hiGap: x.hiGap, price: x.price, kind: x.kind })), leaves: [], trades: [], history: [], oracle: { closeRound: null, openRound: null }, vaultStats: null } }))
   })
 
   app.get('/api/book/markets/:id', async (req: any, reply: any) => {
+    const q = venueOf(req).q, v = venueOf(req)
     const row = (await q<any>('select * from bk_markets where id=$1', [Number(req.params.id)]))[0]
     if (!row) return reply.code(404).send({ error: 'market not found' })
-    const b = await bookSummary(row)
+    const b = await bookSummary(v, row)
     const trades = await q<any>('select tx_hash,taker,maker,outcome,taker_buys_yes,price,shares6,fee6,ts from bk_fills where market_id=$1 order by id desc limit 60', [row.id])
     // crowd expectation from the normalised mids
     const bb = b.buckets
@@ -315,10 +377,21 @@ export function registerBookRoutes(app: any) {
   })
 
   app.get('/api/book/orders', async (req: any) => {
+    const q = venueOf(req).q
     const maker = String(req.query.maker ?? '').toLowerCase()
     if (!/^0x[0-9a-f]{40}$/.test(maker)) return []
-    const rows = await q<any>(`select o.id,o.market_id,o.outcome,o.is_bid,o.price,o.remaining6,m.ticker from bk_orders o join bk_markets m on m.id=o.market_id where o.maker=$1 and o.status='open' order by o.id desc limit 200`, [maker])
-    return rows.map((o: any) => ({ id: o.id.toString(), marketId: o.market_id, ticker: o.ticker, outcome: o.outcome, isBid: o.is_bid, price: o.price / 10000, shares: Number(o.remaining6) / 1e6 }))
+    const rows = await q<any>(`select o.id,o.market_id,o.outcome,o.is_bid,o.price,o.remaining6,o.covered,o.lock_raw,o.size6,m.ticker from bk_orders o join bk_markets m on m.id=o.market_id where o.maker=$1 and o.status='open' order by o.id desc limit 200`, [maker])
+    return rows.map((o: any) => ({ id: o.id.toString(), marketId: o.market_id, ticker: o.ticker, outcome: o.outcome, isBid: o.is_bid, price: o.price / 10000, shares: Number(o.remaining6) / 1e6, covered: o.covered, lockedTokens: Number(o.lock_raw) / 1e8 }))
+  })
+
+  // covered offers a maker still has to collect: the market is over and the tokens/premium have not been paid back yet
+  app.get('/api/book/covered', async (req: any) => {
+    const q = venueOf(req).q
+    const maker = String(req.query.maker ?? '').toLowerCase()
+    if (!/^0x[0-9a-f]{40}$/.test(maker)) return []
+    const rows = await q<any>(`select o.id,o.market_id,o.outcome,o.price,o.size6,o.remaining6,o.lock_raw,o.settled,o.owed_raw,o.back_raw,o.premium6,m.ticker,m.state,m.winner from bk_orders o join bk_markets m on m.id=o.market_id where o.maker=$1 and o.covered and (o.status in ('open','filled') or o.settled) order by o.id desc limit 100`, [maker])
+    return rows.map((o: any) => ({ id: o.id.toString(), marketId: o.market_id, ticker: o.ticker, outcome: o.outcome, price: o.price / 10000, filledShares: (Number(o.size6) - Number(o.remaining6)) / 1e6, lockedTokens: Number(o.lock_raw) / 1e8, marketState: ['trading', 'settled', 'void'][Number(o.state)], winner: o.winner, settled: o.settled, owedTokens: o.owed_raw === null ? null : Number(o.owed_raw) / 1e8, backTokens: o.back_raw === null ? null : Number(o.back_raw) / 1e8, premiumUsd: o.premium6 === null ? null : Number(o.premium6) / 1e6 }))
   })
 }
+const tokenSymbol = (ticker: string) => ticker + 'c'
 export { usd, KIND }
