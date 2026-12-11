@@ -18,7 +18,7 @@ const mkVenue = (name: 'v1' | 'v2', p: string, bk: any, addr: `0x${string}` | un
   name, p, bk, addr, covered, q: (sql, params) => rawQ(sql.replaceAll('bk_', p), params),
 })
 export const V1 = mkVenue('v1', 'bk_', bk1, dep.gapbook, false)
-export const V2 = mkVenue('v2', 'b2_', bk2, dep.gapbookV2, true)
+export const V2 = mkVenue('v2', 'v2_', bk2, dep.gapbookV2, true)
 export const venues = [V1, V2].filter((v) => v.addr)
 export const activeVenue = () => (dep.bookVersion === 2 && V2.addr ? V2 : V1)
 export const venueOf = (req: any) => (String(req?.query?.venue ?? '') === 'v2' && V2.addr ? V2 : String(req?.query?.venue ?? '') === 'v1' ? V1 : activeVenue())
