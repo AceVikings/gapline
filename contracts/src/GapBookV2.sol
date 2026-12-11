@@ -196,9 +196,28 @@ contract GapBookV2 is ERC1155, Ownable, ReentrancyGuard {
     function postCovered(uint256 mid, uint8 outcome, uint16 price, uint256 size, uint256 locked) external nonReentrant gate returns (uint256 id) {
         Market storage m = markets[mid];
         _requireTrading(m);
+        if (coll[mid].token == address(0)) revert BadParams();
+        coll[mid].token.safeTransferFrom(msg.sender, address(this), locked);
+        id = _postCovered(mid, outcome, price, size, locked);
+    }
+
+    /// @notice several token-backed offers in one transaction (one token transfer): the staircase behind the "earn" plan
+    function postCoveredBatch(uint256 mid, uint8[] calldata outcomes, uint16[] calldata prices, uint256[] calldata sizes, uint256[] calldata locks) external nonReentrant gate returns (uint256[] memory ids) {
+        Market storage m = markets[mid];
+        _requireTrading(m);
+        if (coll[mid].token == address(0)) revert BadParams();
+        uint256 n = outcomes.length;
+        if (n == 0 || n > 20 || prices.length != n || sizes.length != n || locks.length != n) revert BadParams();
+        uint256 total;
+        for (uint256 i; i < n; i++) total += locks[i];
+        coll[mid].token.safeTransferFrom(msg.sender, address(this), total);
+        ids = new uint256[](n);
+        for (uint256 i; i < n; i++) ids[i] = _postCovered(mid, outcomes[i], prices[i], sizes[i], locks[i]);
+    }
+
+    function _postCovered(uint256 mid, uint8 outcome, uint16 price, uint256 size, uint256 locked) internal returns (uint256 id) {
         if (size == 0 || size % LOT != 0) revert BadParams();
         if (locked < lockFor(mid, outcome, price, size)) revert BadParams();
-        coll[mid].token.safeTransferFrom(msg.sender, address(this), locked);
         id = nextOrder++;
         orders[id] = Order(msg.sender, uint40(mid), outcome, false, price, uint128(size), 0);
         cov[id] = Cov(msg.sender, uint40(mid), outcome, price, false, uint128(size), uint128(locked), 0);

@@ -397,6 +397,20 @@ contract GapBookV2Test is Test {
         vm.stopPrank();
     }
 
+    function testBatchPostsSeveralOffersWithOneTransfer() public {
+        uint8[] memory os = new uint8[](3); uint16[] memory ps = new uint16[](3); uint256[] memory ss = new uint256[](3); uint256[] memory ls = new uint256[](3);
+        uint256 tot;
+        for (uint256 i; i < 3; i++) { os[i] = uint8(12 + i); ps[i] = 500; ss[i] = (100 + i * 50) * ONE; ls[i] = book.lockFor(cmid, os[i], ps[i], ss[i]); tot += ls[i]; }
+        vm.prank(maker);
+        uint256[] memory ids = book.postCoveredBatch(cmid, os, ps, ss, ls);
+        assertEq(ids.length, 3);
+        assertEq(tok.balanceOf(maker), 1000e8 - tot);
+        ls[1] -= 1;
+        vm.prank(maker);
+        vm.expectRevert(GapBookV2.BadParams.selector);
+        book.postCoveredBatch(cmid, os, ps, ss, ls);
+    }
+
     function testLowerBucketNeedsMoreTokens() public view {
         assertGt(book.lockFor(cmid, 8, 800, 1000 * ONE), book.lockFor(cmid, 11, 800, 1000 * ONE));
     }
