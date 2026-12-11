@@ -45,9 +45,10 @@ const twelve: PrintSource = {
   name: 'twelvedata',
   configured: () => !!config.twelveKey,
   async get(ticker, date, kind) {
-    const j = await json(`https://api.twelvedata.com/time_series?symbol=${ticker}&interval=1day&start_date=${date}&end_date=${date}&apikey=${config.twelveKey}`)
-    const v = j?.values?.[0]
-    if (!v || v.datetime !== date) return null
+    // single-day start/end ranges return 400 "no data"; a short recent series is reliable
+    const j = await json(`https://api.twelvedata.com/time_series?symbol=${ticker}&interval=1day&outputsize=10&apikey=${config.twelveKey}`)
+    const v = j?.values?.find((x: any) => x.datetime === date)
+    if (!v) return null
     return to8(kind === 'open' ? v.open : v.close)
   },
 }
@@ -63,13 +64,22 @@ const massive: PrintSource = {
   },
 }
 
+const avCache = new Map<string, { at: number; series: any }>()
 /** Alpha Vantage daily series. */
 const alphavantage: PrintSource = {
   name: 'alphavantage',
   configured: () => !!config.alphaVantageKey,
   async get(ticker, date, kind) {
-    const j = await json(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${ticker}&outputsize=compact&apikey=${config.alphaVantageKey}`)
-    const v = j?.['Time Series (Daily)']?.[date]
+    // free tier is 25 requests/day: cache each ticker's series and never refetch within 30 minutes
+    const hit = avCache.get(ticker)
+    let series = hit && Date.now() - hit.at < 1_800_000 ? hit.series : undefined
+    if (!series) {
+      const j = await json(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${ticker}&outputsize=compact&apikey=${config.alphaVantageKey}`)
+      series = j?.['Time Series (Daily)']
+      if (!series) return null // quota/"Information" responses carry no series
+      avCache.set(ticker, { at: Date.now(), series })
+    }
+    const v = series[date]
     if (!v) return null
     return to8(kind === 'open' ? v['1. open'] : v['4. close'])
   },

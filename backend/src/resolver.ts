@@ -31,11 +31,13 @@ export function startResolvers() {
               ])
               if (done || status !== 0) continue
               const date = kind === 0 ? b.closeDate : b.openDate
-              const price = await src.get(s.ticker, date, kind === 0 ? 'close' : 'open')
-              if (!price) continue
-              const hash = await client.writeContract({ ...orc, functionName: 'report', args: [s.stockId, ts, kind, price] } as any)
-              await pub.waitForTransactionReceipt({ hash })
-              log('resolver', `#${i} ${s.ticker} ${kind === 0 ? 'close' : 'open'} ${date} = ${Number(price) / 1e8} (${hash})`)
+              try {
+                const price = await src.get(s.ticker, date, kind === 0 ? 'close' : 'open')
+                if (!price) continue
+                const hash = await client.writeContract({ ...orc, functionName: 'report', args: [s.stockId, ts, kind, price] } as any)
+                await pub.waitForTransactionReceipt({ hash })
+                log('resolver', `#${i} ${s.ticker} ${kind === 0 ? 'close' : 'open'} ${date} = ${Number(price) / 1e8} (${hash})`)
+              } catch (e) { log('resolver', `#${i} ${s.ticker} ${kind === 0 ? 'close' : 'open'} error`, (e as Error).message.slice(0, 120)) }
             }
           }
         }
