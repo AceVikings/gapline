@@ -46,7 +46,7 @@ function BucketDiagram() {
 }
 
 /** Holding with and without a floor. */
-function GuardDiagram() {
+function ProtectDiagram() {
   return (
     <svg viewBox="0 0 640 170" role="img" aria-label="Without cover the loss keeps growing as the gap falls; with cover it stops at the floor" className="w-full">
       <line x1="20" y1="130" x2="620" y2="130" stroke="#d4d4d4" />
@@ -117,7 +117,7 @@ export function Explainer() {
             <p className="muted mt-3 text-lg" style={{ ...sans, lineHeight: 1.4 }}>Pick the price range you expect. Prices are set by other people's offers, so a 10 cent range is a 10% crowd chance. Sell any time before the freeze.</p>
           </Reveal>
           <Reveal delay={100}>
-            <GuardDiagram />
+            <ProtectDiagram />
             <h3 className="m-0 mt-6 text-2xl font-bold" style={{ letterSpacing: '-0.04em' }}>Protect a position</h3>
             <p className="muted mt-3 text-lg" style={{ ...sans, lineHeight: 1.4 }}><b>Cover</b> pays out if the open falls below your floor. You buy it from other people, and the premium is shown before you sign.</p>
           </Reveal>

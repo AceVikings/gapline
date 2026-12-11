@@ -22,7 +22,7 @@ Every weeknight, weekend and holiday, a stock cannot trade but its price keeps b
 ## What is new
 1. **Peer-to-peer gap markets with no vault.** Every price range is a pair of shares backed by exactly $1 of USDC: one pays if the open lands there, the other pays if it does not. People post offers at prices they choose and other people take them. The book is always solvent and there is no pooled counterparty to underwrite.
 2. **Returns come from the order book.** A share pays $1, so a bet's return is $1 divided by the price paid. A range bet fills the cheapest offers across the ranges you pick in one transaction, and the app shows the return before you sign.
-3. **A price with its uncertainty, for closed hours.** From the book's own prices the app derives the crowd's expected open and an 80% range, a public "Shadow Price" that other contracts can read (`ShadowPrice` on the older venue; the market pages compute it from the book).
+3. **A price with its uncertainty, for closed hours.** From the book's own prices the app derives the crowd's expected open and an 80% range, shown on each market page and the Oracle page.
 4. **A real settlement path.** Bonded resolvers report official opening and closing prices, a median is proposed, there is a 20 minute dispute window, then the market settles or, if the data never arrives, is voided and refunded.
 5. **Protection without an underwriter.** "Protect tonight" buys every price range below a level you choose from other people's offers, so it pays like a put and is filled by the market.
 
@@ -39,8 +39,6 @@ Every weeknight, weekend and holiday, a stock cannot trade but its price keeps b
 | GapBook (peer-to-peer venue, with token-backed offers) | [`0x62bE284E5a6BDf08570C6f7A81C1Fea888598f6d`](https://sepolia.basescan.org/address/0x62bE284E5a6BDf08570C6f7A81C1Fea888598f6d) |
 | TSLAc (test token for token-backed offers) | [`0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8`](https://sepolia.basescan.org/address/0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8) |
 | GapOracle | [`0xf08d7896509D53f686158F906CAF92567Eec35b0`](https://sepolia.basescan.org/address/0xf08d7896509D53f686158F906CAF92567Eec35b0) |
-| Gapline (LMSR venue, fallback) | [`0x3f54f05eE8e0700D71B2f903f35B1e5f9d5E8497`](https://sepolia.basescan.org/address/0x3f54f05eE8e0700D71B2f903f35B1e5f9d5E8497) |
-| ShadowPrice | [`0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4`](https://sepolia.basescan.org/address/0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4) |
 | Test USDC | [`0x17437d5520211f089F8a0eb5EfB175e9049Ae997`](https://sepolia.basescan.org/address/0x17437d5520211f089F8a0eb5EfB175e9049Ae997) |
 
 Source in [`contracts/src`](contracts/src), ABIs in [`shared/abi`](shared/abi), addresses in [`shared/deployment.84532.json`](shared/deployment.84532.json).
@@ -51,7 +49,7 @@ Source in [`contracts/src`](contracts/src), ABIs in [`shared/abi`](shared/abi), 
  keeper ──creates markets from final closes, settles──▶ GapBook ◀──post / take offers── people, market-maker wallet
  indexer ──events──▶ Postgres ──▶ API ──▶ React app (reads prices from the book, sends transactions straight to the contracts)
 ```
-- `contracts/` Foundry. `GapBookV2` (the peer-to-peer venue; contract name, shown as GapBook above), `GapOracle`, `ShadowPrice`, `Gapline` (LMSR venue kept as a fallback at `/lmsr/:id`), 34 tests.
+- `contracts/` Foundry. `GapBookV2` (the peer-to-peer venue; contract name, shown as GapBook above), `GapOracle`, 34 tests.
 - `backend/` Node/TypeScript. Keeper, resolvers, indexer, the team market-maker, REST API.
 - `frontend/` Vite, React, Tailwind, wagmi + RainbowKit.
 - `e2e/` Browser test of the full flow on the live app.
@@ -70,8 +68,6 @@ A share pays $1 if its range wins, so if you fill offers at 40¢ a win returns 2
 - **Testnet only.** Test USDC has no value. Not available to US persons (the app blocks US and sanctioned regions at the edge and asks users to attest).
 - **Seeded activity.** The offers, volume and trades you see on the demo markets come from a **team-run market-maker wallet** and **five team trader wallets** (`backend/src/book.ts`, `backend/scripts/seed-book.ts`). They are real onchain orders and fills, but they are ours. The market maker quotes around a volatility model so there is always a counterparty; anyone else can trade against it or against each other.
 - **Oracle is team-run on testnet.** The three resolvers are ours, and the deployment runs with a quorum of 2 (the contract default and the spec are 3; `GapOracle.setQuorum`). A 20 minute dispute window still applies.
-- **Gap Guard** (vault-underwritten protection, implemented in `Gapline` and tested) is switched off. The older LMSR/vault contracts are deployed but the app's default venue is `GapBook`.
-- **Shadow Price on the Oracle page** still reads the LMSR contract; market pages compute the expected open and range from the book.
 - **Known limits:** thin tail ranges can leave small leftovers when selling everything; there is no on-chain sorted book (the app computes the best fills and the contract checks them); settlement needs the official open price from at least two resolvers.
 - **Built during the Quest Period:** everything here, from the contracts and oracle to the keeper, the app and the tests, including overnight and weekend markets, batch range bets, and the peer-to-peer venue.
 

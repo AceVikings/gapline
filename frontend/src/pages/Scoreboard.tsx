@@ -5,9 +5,7 @@ import { ErrorState, PageHead, SectionTitle, Spinner, Stat } from '../components
 import { dt, frac, pct } from '../lib/format'
 
 const PHASE: Record<string, string> = {
-  shadow: 'Shadow mode: public markets, no protection, no LP money.',
-  'guard-live': 'Guard live: the pre-registered tests passed and Gap Guard is switched on.',
-  'oracle-only': 'Oracle only: protection stays off; the feed continues.',
+  shadow: 'Public markets on testnet; the crowd feed is published and measured here.',
 }
 
 export default function Scoreboard() {

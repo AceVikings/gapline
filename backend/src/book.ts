@@ -338,7 +338,7 @@ function summaryRow(row: any, s: { stat: any; buckets?: any[]; depthUsd?: number
     closeTime: Number(row.close_time), openTime: Number(row.open_time), tradingOpensAt: Number(row.close_time), freezeAt: Number(row.open_time) - 60,
     lastClose: row.last_close.toString(), openPrice: row.state === 1 ? row.open_price?.toString() ?? null : null, winnerBucket: row.state === 1 ? Number(row.winner) : null,
     scalePpm: Number(row.scale_ppm), volumeUsd: Number(s.stat.vol) / 1e6, traders: Number(s.stat.takers), fills: Number(s.stat.n), lastTradeAt: s.stat.last ? Number(s.stat.last) : null,
-    venue: 'book', collateral: coll(row), vaultId: 0, vaultName: 'Peer-to-peer', surcharge: false, bUsd: s.depthUsd ?? 0, lockUsd: 0, winnerLeaf: null,
+    venue: 'book', collateral: coll(row), surcharge: false, bUsd: s.depthUsd ?? 0, lockUsd: 0, winnerLeaf: null,
     shadow: s.buckets ? shadowOf(row, s.buckets, s.depthUsd ?? 0, Number(s.stat.n)) : undefined,
   }
 }

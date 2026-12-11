@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
 import { useApp, useAsync, useNow, useTx } from '../state/app'
-import { gapbookAbi, gaplineAbi, usdcAbi } from '../lib/contracts'
-import { useUsdc } from '../lib/hooks'
+import { gapbookAbi, usdcAbi } from '../lib/contracts'
+import { useBookUsdc } from '../lib/hooks'
 import { TermsBlock, useTerms } from './Terms'
 import { GateBar, TxStatus } from './ui'
 import { usd } from '../lib/format'
@@ -13,7 +13,7 @@ const ETH_FAUCET = 'https://www.alchemy.com/faucets/base-sepolia'
 export function GetStarted() {
   const app = useApp()
   const now = useNow()
-  const { balance } = useUsdc()
+  const { balance } = useBookUsdc()
   const t = useTerms()
   const [ok, setOk] = useState(false)
   const [terms, setTerms] = useState(false)
@@ -67,12 +67,9 @@ export function GetStarted() {
           <label className="flex max-w-xs items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={ok} onChange={(e) => setOk(e.target.checked)} />I am 18 or older, not a US person, and not in a sanctioned place.</label>
           <button className="btn sm" disabled={!ok || !t.match || busy(attestTx.state) || app.step === 'geo'}
             onClick={async () => {
-              const c = app.config!.contracts
-              const read = (address: `0x${string}`, abi: typeof gaplineAbi) => app.publicClient!.readContract({ address, abi, functionName: 'attestedAt', args: [app.account!] }) as Promise<bigint>
-              const todo: [`0x${string}`, typeof gaplineAbi][] = []
-              if ((await read(c.gapline, gaplineAbi)) === 0n) todo.push([c.gapline, gaplineAbi])
-              if (c.gapbook && (await read(c.gapbook, gapbookAbi)) === 0n) todo.push([c.gapbook, gapbookAbi])
-              for (const [address, abi] of todo) if (!(await attestTx.run('Accept terms', { address, abi, functionName: 'attest', args: [app.config!.termsHash] }))) return
+              const book = app.config!.contracts.gapbook!
+              if ((await app.publicClient!.readContract({ address: book, abi: gapbookAbi, functionName: 'attestedAt', args: [app.account!] }) as bigint) === 0n)
+                await attestTx.run('Accept terms', { address: book, abi: gapbookAbi, functionName: 'attest', args: [app.config!.termsHash] })
             }}>
             Accept and sign
           </button>

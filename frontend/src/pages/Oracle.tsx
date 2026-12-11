@@ -7,14 +7,13 @@ import { dt, gap, px, short, usd } from '../lib/format'
 
 export default function Oracle() {
   const app = useApp()
-  const feed = useAsync(() => (app.config?.contracts.gapbook ? api.bookMarkets() : api.markets('all')), [app.config?.contracts.gapbook], 20000)
+  const feed = useAsync(() => (api.bookMarkets()), [app.config?.contracts.gapbook], 20000)
   const stocks = useAsync(() => api.stocks(), [], 0)
   const resolvers = useAsync(() => api.resolvers(), [], 30000)
   const rounds = useAsync(() => api.rounds(), [], 20000)
   const disputed = rounds.data?.filter((r) => r.status === 'disputed') ?? []
   const latest = new Map<string, NonNullable<typeof feed.data>[number]>()
   feed.data?.forEach((m) => { const p = latest.get(m.ticker); if (!p || m.closeTime > p.closeTime) latest.set(m.ticker, m) })
-  const sh = app.config?.contracts.shadow ?? '0x…'
 
   return (
     <>
@@ -40,26 +39,6 @@ export default function Oracle() {
           </table></div>
         )}
         {feed.data && latest.size === 0 && <Empty>No markets have been created yet.</Empty>}
-
-        <div className="mt-24"><SectionTitle kicker="Integrate">Read VaO onchain</SectionTitle></div>
-        <p className="muted mb-6 max-w-2xl">The onchain ShadowPrice contract below reads the earlier LMSR venue (see Vaults). The table above is computed from the peer-to-peer order book, which is what the market pages trade.</p>
-        <pre className="code">{`// ShadowPrice at ${sh}
-interface IShadowPrice {
-    struct Shadow {
-        uint256 marketId; uint64 lastClose; uint64 expected; uint64 low80; uint64 high80; // prices, 8 decimals
-        int256 expectedGap; int256 vao95; int256 vao99;   // signed ppm of last close
-        uint256 es99;                                      // ppm loss severity, a lower bound
-        uint8 confidence; bool censored; bool esIsLowerBound; bool ladderMode;
-        uint40 lastUpdated; uint8 state;                   // 0 trading, 1 settled, 2 void
-    }
-    function shadowPrice(bytes32 stockId) external view returns (Shadow memory);
-}
-
-bytes32 id = keccak256("NVDA");
-IShadowPrice.Shadow memory s = IShadowPrice(${sh}).shadowPrice(id);
-// widen-only rule: require(s.confidence >= 60 && !s.censored);
-// weekendLtv = min(baseLtv, 0.80e18 - 2 * uint256(-s.vao99) * 1e12);`}</pre>
-        <p className="muted mt-4 max-w-2xl">Use the feed only to widen your buffers. Below confidence 60 or when censored, fall back to your own conservative default.</p>
 
         <div className="mt-24"><SectionTitle kicker="Resolver set">Bonded resolvers</SectionTitle></div>
         {resolvers.loading && !resolvers.data && <Spinner />}

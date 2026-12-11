@@ -42,17 +42,6 @@ const SECTIONS: [string, string, React.ReactNode][] = [
       </ul>
     </>
   )],
-  ['guard', 'Gap Guard math', (
-    <>
-      <p>Protect tonight, as shown on the market page, buys every price zone below a level you choose from other people's offers; it pays the chosen amount if the open lands at or below that level. The vault-underwritten Gap Guard described next is implemented in the contracts but switched off on this deployment.</p>
-      <p>Gap Guard: you choose a protected notional N and a threshold T (−2% to −15%, scaled by volatility class). For every bucket below T, Gap Guard buys <code>N × (T − low_i)</code> shares, where <code>low_i</code> is the bucket's lower edge. Payouts therefore only ever over-pay inside a bucket, never under-pay.</p>
-      <ul>
-        <li><b>Premium</b> = Σ price × shares, at executable LMSR prices, plus the fee. The quote is an eth_call of <code>quoteGuard</code>, so what you see is what the contract charges.</li>
-        <li><b>Worst case</b>: for any gap down to the floor, net loss ≤ N × |T| + premium. The floor is −20% by default and −50% with deep cover where the ladder is open. Beyond the floor you are uncovered; the quote says so.</li>
-        <li><b>Firm quote tests</b>: market depth above the minimum, enough trade history, and a premium within range of a trailing-volatility put model. If a test fails the quote is declined, not hidden.</li>
-      </ul>
-    </>
-  )],
   ['oracle', 'Oracle and Shadow Price', (
     <>
       <p>The Shadow Price contract reads live bucket prices every block and publishes the expected open, the 80% band, Value-at-Open at 95% and 99% (the 5th and 1st percentile of the gap), ES99 as a loss-severity lower bound, and a 0–100 confidence score based on depth, volume, traders and recency. <code>censored</code> is set only when P(gap ≤ −50%) ≥ 1%.</p>
@@ -60,17 +49,11 @@ const SECTIONS: [string, string, React.ReactNode][] = [
       <p>Consumers should require confidence ≥ 60, use the feed only to widen buffers, and fall back to a conservative default otherwise.</p>
     </>
   )],
-  ['vaults', 'Vaults', (
-    <>
-      <p>The Utility Vault is a treasury-funded public good that runs ordinary overnight, weekend and holiday markets. The Event Vault is the LP product backing earnings markets; the protocol takes 20% of its fees. A first-loss tranche sits alongside LP capital and absorbs the first losses.</p>
-      <p>Per-market loss is bounded by b·ln(21), and the sum over all open markets is capped at 25% of vault TVL, so the published worst weekend is −25%. Two APRs are shown: the economic APR (LPs bear modelled losses) and the cash APR (first-loss shields LPs for the first events). Withdrawals queue and pay after the next settlement.</p>
-    </>
-  )],
   ['risk', 'Risk', (
     <>
       <ul>
         <li>Oracle error or a trading halt at the open: quorum, dispute window, then void and refund.</li>
-        <li>Informed flow on earnings: Event Vault opt-in, reduced depth, directional surcharge, freeze before the open.</li>
+        <li>Informed flow on earnings: trading freezes 60 seconds before the open, and offers carry the risk their makers choose.</li>
         <li>Thin markets: the confidence score tells integrators when not to trust the feed.</li>
         <li>Smart-contract risk: pausable by a guardian who cannot touch funds.</li>
         <li>Regulatory: US persons and sanctioned jurisdictions are blocked, users attest to being 18+, wallets are screened.</li>

@@ -36,7 +36,7 @@ export function Footer() {
         <div>
           <div className="mono mb-6 text-[#737373]">Product</div>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {[['/docs', 'Docs and terms'], ['/scoreboard', 'Scoreboard'], ['/oracle', 'Oracle feed'], ['/vaults', 'Legacy vaults']].map(([to, l]) => (
+            {[['/docs', 'Docs and terms'], ['/scoreboard', 'Scoreboard'], ['/oracle', 'Oracle feed']].map(([to, l]) => (
               <li key={to}><Link className="opacity-80 transition-opacity duration-[600ms] hover:opacity-100" to={to}>{l}</Link></li>
             ))}
           </ul>

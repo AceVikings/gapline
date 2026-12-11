@@ -5,7 +5,6 @@ const MESSAGES: Record<string, string> = {
   NotAttested: 'You have not accepted the terms on this wallet yet. Attest first.',
   Blocked: 'This wallet is blocked from trading.',
   NotTrading: 'This market is not trading (frozen, settled or void).',
-  DepthTooLow: 'Market depth is below the Gap Guard minimum, so no firm quote is possible.',
   FaucetCooldown: 'The faucet is on cooldown for this wallet.',
   Paused: 'The protocol is paused by the guardian.',
   BadParams: 'The parameters are outside what the contract accepts.',

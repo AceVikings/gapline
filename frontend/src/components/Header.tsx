@@ -6,7 +6,6 @@ import { short } from '../lib/format'
 export const NAV = [
   { to: '/', label: 'Home' },
   { to: '/portfolio', label: 'Portfolio' },
-  { to: '/vaults', label: 'Legacy vaults' },
   { to: '/oracle', label: 'Oracle' },
   { to: '/scoreboard', label: 'Scoreboard' },
   { to: '/docs', label: 'Docs' },

@@ -6,10 +6,8 @@ import { Footer } from './components/Footer'
 import { ErrorState, Spinner } from './components/ui'
 import { useApp } from './state/app'
 import Home from './pages/Home'
-import Market from './pages/Market'
 import BookMarket from './pages/BookMarket'
 import Portfolio from './pages/Portfolio'
-import Vaults from './pages/Vaults'
 import Oracle from './pages/Oracle'
 import Scoreboard from './pages/Scoreboard'
 import Docs from './pages/Docs'
@@ -52,9 +50,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/market/:id" element={<BookMarket />} />
-              <Route path="/lmsr/:id" element={<Market />} />
               <Route path="/portfolio" element={<Portfolio />} />
-              <Route path="/vaults" element={<Vaults />} />
               <Route path="/oracle" element={<Oracle />} />
               <Route path="/scoreboard" element={<Scoreboard />} />
               <Route path="/docs" element={<Docs />} />

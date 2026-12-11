@@ -5,7 +5,7 @@ import { API_URL } from './env'
 export const BUNDLED_TERMS = `Gapline Terms of Use (v1)
 1. You confirm you are at least 18 years old.
 2. You are not located in, or a resident of, the United States or any sanctioned jurisdiction, and you are not on a sanctions list.
-3. Gap Markets and Gap Guard are risk products; positions can lose their full cost. Shadow Price is an input, not a guarantee.
+3. Gap markets are risk products; positions can lose their full cost. Shadow Price is an input, not a guarantee.
 4. You will not trade on material non-public information.
 5. This software runs on a test network; tokens have no monetary value.`
 

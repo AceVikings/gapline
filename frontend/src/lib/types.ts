@@ -41,8 +41,6 @@ export interface MarketSummary {
   id: number
   ticker: string
   stockId: string
-  vaultId: 0 | 1
-  vaultName: 'Utility' | 'Event'
   kind: 'weekend' | 'holiday' | 'earnings' | 'macro' | 'overnight'
   surcharge: boolean
   state: MarketState
@@ -110,59 +108,7 @@ export interface MarketDetail extends MarketSummary {
   leaves: Leaf[]
   trades: Trade[]
   oracle: { closeRound: OracleRound | null; openRound: OracleRound | null }
-  vaultStats: Record<string, unknown> | null
   history: { ts: number; expectedGap: number | string; vao99: number | string }[]
-}
-
-export interface GuardQuote {
-  premiumUsd: number
-  feeUsd: number
-  totalUsd: number
-  premiumPctOfNotional: number
-  thresholdGap: number
-  floorGap: number
-  rows: { outcome: number; label: string; payoutUsd: number; priceUsd: number; costUsd: number }[]
-  outcomeTable: { gap: number; tokenLossUsd: number; payoutUsd: number; netUsd: number; note: string }[]
-  worstNetUsd: number
-  maxPayoutUsd: number
-  fallbackUsd: number
-  tests: {
-    depth: { ok: boolean; value: number; min: number }
-    history: { ok: boolean; tradesMin: number }
-    fallback: { ok: boolean; ratio: number }
-  }
-  firm: boolean
-  declineReason: string | null
-  confidence: number
-}
-
-export interface Account {
-  address: string
-  attested: boolean
-  blocked: boolean
-  usdcBalance: string | number
-  positions: { marketId: number; ticker: string; outcome: number; label: string; shares: string | number; state: MarketState; claimableUsd: number }[]
-  guards: { policyId: number; marketId: number; ticker: string; notionalUsd: number; thresholdGap: number; deep: boolean; premiumUsd: number; state: string; payoutUsd: number | null; netUsd: number | null }[]
-  lp: { vaultId: number; shares: string | number; valueUsd: number; pendingWithdrawals: { index: number; shares: string | number; requestedAt: number; done: boolean }[] }[]
-}
-
-export interface VaultInfo {
-  id: number
-  name: string
-  tvlUsd: number
-  lpUsd: number
-  firstLossUsd: number
-  lockedUsd: number
-  utilization: number
-  shareValue: number
-  aprEconomic: number | null
-  aprCash: number | null
-  aprBasis?: string
-  lpOpen?: boolean
-  worstWeekendPct: number
-  expectedPct: number | null
-  lastSettled: number | null
-  queueLength: number
 }
 
 export interface Resolver {

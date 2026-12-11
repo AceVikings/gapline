@@ -1,6 +1,6 @@
 import { API_URL } from './env'
 import type {
-  Account, BookMarketDetail, CoveredLock, TokenizedInfo, MyOrder, Config, Shadow, FaucetInfo, GuardQuote, MarketDetail, MarketSummary, OracleRound, Resolver, Scoreboard, Stock, VaultInfo,
+  BookMarketDetail, CoveredLock, TokenizedInfo, MyOrder, Config, Shadow, FaucetInfo, MarketDetail, MarketSummary, OracleRound, Resolver, Scoreboard, Stock,
 } from './types'
 
 export class ApiError extends Error {
@@ -48,15 +48,11 @@ export const api = {
   markets: (status: 'trading' | 'settled' | 'void' | 'all' = 'trading', ticker?: string) =>
     req<MarketSummary[]>('/api/markets' + q({ status, ticker })).then((l) => l.map(fixShadow)),
   market: (id: number | string) => req<MarketDetail>(`/api/markets/${id}`).then(fixShadow),
-  bookMarkets: () => req<MarketDetail[]>('/api/book/markets'),
+  bookMarkets: (status: 'trading' | 'settled' | 'void' | 'all' = 'trading') => req<MarketDetail[]>('/api/book/markets' + q({ status })),
   bookMarket: (id: number | string) => req<BookMarketDetail>(`/api/book/markets/${id}`),
   tokenized: (ticker: string, holder?: string) => req<TokenizedInfo>(`/api/tokenized/${ticker}` + q({ holder })),
   bookCovered: (maker: string) => req<CoveredLock[]>('/api/book/covered' + q({ maker })),
   bookOrders: (maker: string) => req<MyOrder[]>('/api/book/orders' + q({ maker })),
-  guardQuote: (id: number | string, notional: number, edge: number, deep: boolean) =>
-    req<GuardQuote>(`/api/markets/${id}/guard-quote` + q({ notional, edge, deep })),
-  account: (addr: string) => req<Account>(`/api/accounts/${addr}`),
-  vaults: () => req<VaultInfo[]>('/api/vaults'),
   rounds: (status?: string) => req<OracleRound[]>('/api/oracle/rounds' + q({ status })),
   resolvers: () => req<Resolver[]>('/api/resolvers'),
   scoreboard: () => req<Scoreboard>('/api/scoreboard'),
