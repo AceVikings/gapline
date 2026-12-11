@@ -370,7 +370,7 @@ export function registerBookRoutes(app: any) {
     const last = Number(row.last_close) / 1e8
     return {
       ...summaryRow(row, b), buckets: b.buckets, leaves: [], history: [], oracle: { closeRound: null, openRound: null }, vaultStats: null,
-      orders: b.orders.map((o: any) => ({ id: o.id.toString(), maker: o.maker, outcome: o.outcome, isBid: o.is_bid, price: o.price / 10000, shares: Number(o.remaining6) / 1e6 })),
+      orders: b.orders.map((o: any) => ({ id: o.id.toString(), maker: o.maker, outcome: o.outcome, isBid: o.is_bid, covered: !!o.covered, price: o.price / 10000, shares: Number(o.remaining6) / 1e6 })),
       trades: trades.map((t: any) => ({ txHash: t.tx_hash, taker: t.taker, maker: t.maker, outcome: t.outcome, takerBuysYes: t.taker_buys_yes, price: t.price / 10000, shares: Number(t.shares6) / 1e6, feeUsd: Number(t.fee6) / 1e6, ts: Number(t.ts) })),
       crowd: { expectedGap: mean, expectedOpen: last * (1 + mean), low80: low !== null ? last * (1 + low / 1e6) : null, high80: high !== null ? last * (1 + high / 1e6) : null },
     }

@@ -1,6 +1,6 @@
 import { API_URL } from './env'
 import type {
-  Account, BookMarketDetail, TokenizedInfo, MyOrder, Config, Shadow, FaucetInfo, GuardQuote, MarketDetail, MarketSummary, OracleRound, Resolver, Scoreboard, Stock, VaultInfo,
+  Account, BookMarketDetail, CoveredLock, TokenizedInfo, MyOrder, Config, Shadow, FaucetInfo, GuardQuote, MarketDetail, MarketSummary, OracleRound, Resolver, Scoreboard, Stock, VaultInfo,
 } from './types'
 
 export class ApiError extends Error {
@@ -11,7 +11,11 @@ export class ApiError extends Error {
   }
 }
 
+// `?venue=v2` on any page opens the token-backed-offers book for this browser tab (used to test it before it is the default)
+const venue = () => { try { return sessionStorage.getItem('venue') } catch { return null } }
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const v = venue()
+  if (v && (path.startsWith('/api/book') || path.startsWith('/api/config'))) path += (path.includes('?') ? '&' : '?') + 'venue=' + v
   let res: Response
   try {
     res = await fetch(API_URL + path, init)
@@ -51,6 +55,7 @@ export const api = {
   bookMarkets: () => req<MarketDetail[]>('/api/book/markets'),
   bookMarket: (id: number | string) => req<BookMarketDetail>(`/api/book/markets/${id}`),
   tokenized: (ticker: string, holder?: string) => req<TokenizedInfo>(`/api/tokenized/${ticker}` + q({ holder })),
+  bookCovered: (maker: string) => req<CoveredLock[]>('/api/book/covered' + q({ maker })),
   bookOrders: (maker: string) => req<MyOrder[]>('/api/book/orders' + q({ maker })),
   guardQuote: (id: number | string, notional: number, edge: number, deep: boolean) =>
     req<GuardQuote>(`/api/markets/${id}/guard-quote` + q({ notional, edge, deep })),

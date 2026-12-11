@@ -6,15 +6,17 @@ import { LOT, bidsOf, asksOf, cents, lot, planBuy, planSell, planStake, to6 } fr
 import { pct, short, usd } from '../lib/format'
 import type { BookMarketDetail } from '../lib/types'
 import { TxStatus } from './ui'
+import { useLockFor, useStockToken } from '../lib/stock'
+import { claimShare, fmtTok, tokens } from '../lib/covered'
 
 type Hold = { yes: Record<number, bigint>; no: Record<number, bigint> }
 const STAKES = [5, 10, 25, 50]
 const FIRST = 5, LAST = 15 // chart shows buckets 5..15 (-3.75% to +3.75% around the last close)
 const N = LAST - FIRST + 1
-const dollars = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const dollars = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const busyOf = (...s: { phase: string }[]) => s.some((x) => x.phase === 'signing' || x.phase === 'pending')
 
-function useBookWrite(m: BookMarketDetail, allowance: bigint, refresh: () => void) {
+export function useBookWrite(m: BookMarketDetail, allowance: bigint, refresh: () => void) {
   const app = useApp()
   const approveTx = useTx()
   const tx = useTx(refresh)
@@ -30,7 +32,7 @@ function useBookWrite(m: BookMarketDetail, allowance: bigint, refresh: () => voi
 }
 
 const priceAt = (m: BookMarketDetail, gapPpm: number | null) => (Number(m.lastClose) / 1e8) * (1 + (gapPpm ?? 0) / 1e6)
-const rangeLabel = (m: BookMarketDetail, o: number) => { const b = m.buckets.find((x) => x.index === o)!; return `${dollars(priceAt(m, Math.max(b.loGap ?? -300000, -300000)))}–${dollars(priceAt(m, Math.min(b.hiGap ?? 300000, 300000)))}` }
+export const rangeLabel = (m: BookMarketDetail, o: number) => { const b = m.buckets.find((x) => x.index === o)!; return `${dollars(priceAt(m, Math.max(b.loGap ?? -300000, -300000)))}–${dollars(priceAt(m, Math.min(b.hiGap ?? 300000, 300000)))}` }
 
 /** Pick a price range on the crowd's chart; the bet fills other people's resting offers across those buckets in one transaction. */
 export function BookRangeBet({ market: m, balance, allowance, refresh }: { market: BookMarketDetail; balance: bigint; allowance: bigint; refresh: () => void }) {
@@ -176,13 +178,25 @@ export function MakeOffer({ market: m, balance, allowance, refresh, focus, onFoc
   const [cts, setCts] = useState('35')
   const [size, setSize] = useState('50')
   const w = useBookWrite(m, allowance, refresh)
+  const st = useStockToken()
+  const [backWith, setBackWith] = useState<'usdc' | 'token'>('usdc')
+  const canToken = !!m.collateral && !isBid && outcome >= 1 && outcome <= 19   // the two open-ended tail ranges take USDC only
+  const useTok = canToken && backWith === 'token'
   const trading = m.state === 'trading' && now < m.freezeAt
   const b = m.buckets.find((x) => x.index === outcome)!
   const price = Math.round(Number(cts) * 100) / 10000   // cents -> $ per share, grid 0.01 cent
   const shares = lot(Number(size))
   const valid = price >= 0.0001 && price <= 0.9999 && shares >= LOT
-  const escrow = isBid ? price * shares : (1 - price) * shares
+  const escrow = useTok ? 0 : isBid ? price * shares : (1 - price) * shares
+  const lock = useLockFor(m.id, outcome, Math.round(price * 10000), to6(shares), useTok && valid)
   const place = async () => {
+    if (useTok) {
+      if (lock === null) return
+      if (!(await st.ensureAllowance(lock))) return
+      await w.send('Post token-backed offer', 'postCovered', [w.mid, outcome, Math.round(price * 10000), to6(shares), lock])
+      st.reload()
+      return
+    }
     const need = to6(escrow)
     if (!(await w.ensureAllowance(need))) return
     await w.send('Post offer', 'post', [w.mid, outcome, isBid, Math.round(price * 10000), to6(shares)])
@@ -201,6 +215,14 @@ export function MakeOffer({ market: m, balance, allowance, refresh, focus, onFoc
           <button className={`chip mono-sm ${isBid ? 'on' : ''}`} onClick={() => setIsBid(true)}>It will open there</button>
           <button className={`chip mono-sm ${!isBid ? 'on' : ''}`} onClick={() => setIsBid(false)}>It will not</button>
         </div>
+        {canToken && (
+          <div className="grid gap-2"><span className="mono-sm muted">Back it with</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <button className={`chip mono-sm ${backWith === 'usdc' ? 'on' : ''}`} onClick={() => setBackWith('usdc')}>USDC</button>
+              <button className={`chip mono-sm ${backWith === 'token' ? 'on' : ''}`} onClick={() => setBackWith('token')}>My {m.collateral!.symbol} · {fmtTok(tokens(st.balance), 2)}</button>
+              <span className="mono-sm muted">test token on Base Sepolia</span>
+            </div></div>
+        )}
         <div className="grid grid-cols-2 gap-4">
           <label className="grid gap-1"><span className="mono-sm muted">{isBid ? 'You pay per $1 payout (cents)' : 'They pay per $1 payout (cents)'}</span>
             <input className="border-b border-black bg-transparent py-2 text-lg" inputMode="decimal" value={cts} onChange={(e) => setCts(e.target.value)} /></label>
@@ -209,14 +231,19 @@ export function MakeOffer({ market: m, balance, allowance, refresh, focus, onFoc
         </div>
       </div>
       <div className="num mt-6 text-base">
-        {valid ? (isBid
+        {valid && useTok ? <>
+          You lock <b>{lock === null ? '…' : fmtTok(tokens(lock))} {m.collateral!.symbol}</b> instead of USDC. A buyer pays you {cents(price)} per $1 (<b>{usd(price * shares)}</b>), held until the open. If {m.ticker} does <b>not</b> open {rangeLabel(m, outcome)} you keep it and get every token back. If it does, you pay <b>{usd((1 - price) * shares)}</b> worth of {m.collateral!.symbol} at the official open price and the buyer gets their {usd(price * shares)} back with it.
+        </> : valid ? (isBid
           ? <>You put up <b>{usd(escrow)}</b> and win <b>{usd(shares)}</b> (<b>+{Math.round((shares / escrow - 1) * 100)}%</b>) if {m.ticker} opens {rangeLabel(m, outcome)}. The person who takes your offer wins your {usd(escrow)} if it does not.</>
           : <>You put up <b>{usd(escrow)}</b> and win <b>{usd(price * shares)}</b> (<b>+{Math.round((price / (1 - price)) * 100)}%</b>) if {m.ticker} does <b>not</b> open {rangeLabel(m, outcome)}. A buyer pays you {cents(price)} per $1 and wins {usd(shares)} if it does.</>) : 'Enter a price between 0.01¢ and 99.99¢ and a size of at least $0.01.'}
         <div className="muted text-sm">Best offers now: buy {b.bestBid !== null ? cents(b.bestBid) : 'none'} · sell {b.bestAsk !== null ? cents(b.bestAsk) : 'none'}.</div>
       </div>
-      {app.ready ? <button className="btn mt-5" disabled={!trading || w.busy || !valid || escrow > Number(balance) / 1e6} onClick={place}>{w.busy ? 'Confirm in wallet…' : 'Post offer'}</button>
+      {useTok && lock !== null && st.balance < lock && <div className="mt-3 flex flex-wrap items-center gap-3"><span className="mono-sm">You need {fmtTok(tokens(lock))} {m.collateral!.symbol} and hold {fmtTok(tokens(st.balance))}.</span><button className="btn sm ghost" disabled={st.faucet.state.phase === 'signing' || st.faucet.state.phase === 'pending'} onClick={st.getTokens}>Get test {m.collateral!.symbol}</button></div>}
+      {useTok && <TxStatus state={st.faucet.state} onClose={st.faucet.reset} />}
+      {app.ready ? <button className="btn mt-5" disabled={!trading || w.busy || !valid || escrow > Number(balance) / 1e6 || (useTok && (lock === null || st.balance < lock))} onClick={place}>{w.busy ? 'Confirm in wallet…' : useTok ? 'Lock tokens and post offer' : 'Post offer'}</button>
         : <a className="btn mt-5 inline-block" href="#trade">Finish setup first ↓</a>}
       {w.status}
+      {useTok && <TxStatus state={st.approve.state} onClose={st.approve.reset} />}
     </div>
   )
 }
@@ -275,8 +302,16 @@ export function BookPositions({ market: m, holdings, orders, refresh }: { market
   const merge = (o: number, n: number) => tx.run('Merge', { address: book, abi: gapbookAbi, functionName: 'merge', args: [BigInt(m.id), o, to6(lot(n))] })
   const claim = () => tx.run('Claim', { address: book, abi: gapbookAbi, functionName: 'claim', args: [BigInt(m.id)] })
   const winner = m.winnerBucket
+  // a winning share may be paid partly in the offer-maker's tokens: read the pool for that range and mirror the contract's split
+  const { data: pool } = useAsync(async () => {
+    if (!m.collateral || m.state !== 'settled' || winner === null || winner === undefined || !app.publicClient) return null
+    const r = (await app.publicClient.readContract({ address: book, abi: gapbookAbi, functionName: 'pool', args: [BigInt(m.id), winner] })) as readonly [bigint, bigint, bigint]
+    return { su: r[0], st: r[1], ut: r[2] }
+  }, [m.id, m.state, winner, app.version], 0)
+  const share = pool && winner !== null && winner !== undefined && m.collateral && m.openPrice ? claimShare(pool, holdings.yes[winner] ?? 0n, m.collateral.muPpm, BigInt(m.openPrice)) : null
   const payout = m.state === 'settled' && winner !== null && winner !== undefined
-    ? (holdings.yes[winner] ? Number(holdings.yes[winner]) / 1e6 : 0) + no.filter((n) => n.o !== winner).reduce((a, n) => a + n.v, 0) : 0
+    ? (share ? Number(share.usdc6) / 1e6 : holdings.yes[winner] ? Number(holdings.yes[winner]) / 1e6 : 0) + no.filter((n) => n.o !== winner).reduce((a, n) => a + n.v, 0) : 0
+  const payTokens = share ? tokens(share.tokenRaw) : 0
   if (!yes.length && !no.length) return null
   const all = planSell(orders, Object.fromEntries(yes.map((y) => [y.o, y.v])))
   return (
@@ -284,7 +319,7 @@ export function BookPositions({ market: m, holdings, orders, refresh }: { market
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div className="mono muted">Your bets in this market</div>
         <div className="flex gap-3">
           {trading && yes.length > 0 && <button className="btn sm ghost" disabled={busy || all.fills.length === 0} onClick={() => sellAll()}>{busy ? 'Working…' : `Sell everything (${yes.length})`}</button>}
-          {m.state === 'settled' && <button className="btn sm" disabled={busy || payout <= 0} onClick={claim}>{payout > 0 ? `Claim ${usd(payout)}` : 'Nothing to claim'}</button>}
+          {m.state === 'settled' && <button className="btn sm" disabled={busy || (payout <= 0 && payTokens <= 0)} onClick={claim}>{payout > 0 || payTokens > 0 ? `Claim ${payout > 0 ? usd(payout) : ''}${payout > 0 && payTokens > 0 ? ' + ' : ''}${payTokens > 0 ? `${fmtTok(payTokens)} ${m.collateral!.symbol}` : ''}` : 'Nothing to claim'}</button>}
           {m.state === 'void' && <button className="btn sm" disabled={busy} onClick={claim}>Claim refund</button>}
         </div></div>
       {yes.map(({ o, v }) => <div key={'y' + o} className="flex flex-wrap items-center justify-between gap-3 py-2">
@@ -311,7 +346,7 @@ export function MyOffers({ market: m, refresh }: { market: BookMarketDetail; ref
     <div className="hair-t mt-8 pt-6">
       <div className="mono muted mb-3">Your open offers</div>
       {mine.map((o) => <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-        <div className="num">{o.isBid ? 'Buying' : 'Selling'} <b>{usd(o.shares)}</b> payout on <b>{rangeLabel(m, o.outcome)}</b> at <b>{cents(o.price)}</b></div>
+        <div className="num">{o.isBid ? 'Buying' : 'Selling'} <b>{usd(o.shares)}</b> payout on <b>{rangeLabel(m, o.outcome)}</b> at <b>{cents(o.price)}</b>{o.covered && m.collateral ? <span className="muted"> · backed by {fmtTok(o.lockedTokens ?? 0)} {m.collateral.symbol}</span> : null}</div>
         <button className="btn sm ghost" disabled={tx.state.phase === 'signing' || tx.state.phase === 'pending'} onClick={() => tx.run('Cancel offer', { address: app.config!.contracts.gapbook!, abi: gapbookAbi, functionName: 'cancel', args: [BigInt(o.id)] })}>Cancel</button></div>)}
       <TxStatus state={tx.state} onClose={tx.reset} />
     </div>

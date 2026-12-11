@@ -10,6 +10,7 @@ import { wagmiConfig } from './lib/wallet'
 import { AppProvider } from './state/app'
 import App from './App'
 
+try { const v = new URLSearchParams(location.search).get('venue'); if (v) { if (v === 'v1' || v === 'v2') sessionStorage.setItem('venue', v); else sessionStorage.removeItem('venue') } } catch { /* storage unavailable */ }
 const queryClient = new QueryClient()
 const theme = lightTheme({ accentColor: '#000000', accentColorForeground: '#ffffff', borderRadius: 'large', fontStack: 'system' })
 

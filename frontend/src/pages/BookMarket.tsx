@@ -6,6 +6,7 @@ import { useBookHoldings, useBookUsdc } from '../lib/hooks'
 import { BookPositions, BookProtect, BookRangeBet, BookTable, BookTrades, MakeOffer, MyOffers } from '../components/Book'
 import { GetStarted } from '../components/GetStarted'
 import { TokenizedCard } from '../components/TokenizedCard'
+import { CoveredLocks, HoldingPlans } from '../components/Covered'
 import { Countdown, ErrorState, Spinner, Stat } from '../components/ui'
 import { ago, dt, gap, px, usd } from '../lib/format'
 import type { BookMarketDetail } from '../lib/types'
@@ -55,12 +56,13 @@ export default function BookMarket() {
         {m.state === 'settled' && <div className="mono mt-6">Result: opened {px(m.openPrice)}</div>}
       </section>
 
+      <HoldingPlans market={m} allowance={allowance} refresh={refresh} />
       <TokenizedCard market={m} onCover={(value, symbol) => setCover({ value, symbol })} />
 
       <BookTable market={m} focus={focus} setFocus={setFocus} />
 
       <section className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <div><MakeOffer market={m} balance={balance} allowance={allowance} refresh={refresh} focus={focus} onFocus={setFocus} /><MyOffers market={m} refresh={refresh} /></div>
+        <div><MakeOffer market={m} balance={balance} allowance={allowance} refresh={refresh} focus={focus} onFocus={setFocus} /><MyOffers market={m} refresh={refresh} /><CoveredLocks market={m} refresh={refresh} /></div>
         <BookProtect market={m} balance={balance} allowance={allowance} refresh={refresh} cover={cover} />
       </section>
 

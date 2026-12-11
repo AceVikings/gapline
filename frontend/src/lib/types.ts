@@ -4,7 +4,7 @@ export interface Config {
   chainId: number
   rpcUrl: string
   explorer: string
-  contracts: { usdc: Address; oracle: Address; gapline: Address; shadow: Address; pyth: Address; gapbook?: Address | null }
+  contracts: { usdc: Address; oracle: Address; gapline: Address; shadow: Address; pyth: Address; gapbook?: Address | null; covered?: { token: Address; symbol: string; ticker: string; decimals: number; test: boolean } | null }
   termsHash: `0x${string}`
   termsVersion: string | number
   deployBlock: number
@@ -185,9 +185,9 @@ export interface Scoreboard {
   perMarket: { id: number; ticker: string; closeTime: number; gap: number; bucket: number; inBand80: boolean; rpsCrowd: number; rpsBench: number }[]
 }
 
-export interface FaucetInfo { usdc: Address; amount: number; cooldownSeconds: number }
+export interface FaucetInfo { usdc: Address; amount: number; cooldownSeconds: number; stock?: { address: Address; symbol: string; amount: number; decimals: number; test: boolean } | null }
 
-export interface BookOrder { id: string; maker: string; outcome: number; isBid: boolean; price: number; shares: number }
+export interface BookOrder { id: string; maker: string; outcome: number; isBid: boolean; price: number; shares: number; covered?: boolean }
 export interface BookTrade { txHash: string; taker: string; maker: string; outcome: number; takerBuysYes: boolean; price: number; shares: number; feeUsd: number; ts: number }
 export interface BookBucket extends Bucket { bestBid: number | null; bestAsk: number | null; bidShares: number; askShares: number; last: number | null }
 export type BookMarketDetail = Omit<MarketDetail, 'buckets' | 'trades'> & {
@@ -196,8 +196,13 @@ export type BookMarketDetail = Omit<MarketDetail, 'buckets' | 'trades'> & {
   trades: BookTrade[]
   fills: number
   crowd: { expectedGap: number; expectedOpen: number; low80: number | null; high80: number | null }
+  collateral?: { token: Address; symbol: string; muPpm: number; decimals: number; test: boolean } | null
 }
-export interface MyOrder { id: string; marketId: number; ticker: string; outcome: number; isBid: boolean; price: number; shares: number }
+export interface MyOrder { id: string; marketId: number; ticker: string; outcome: number; isBid: boolean; price: number; shares: number; covered?: boolean; lockedTokens?: number }
+export interface CoveredLock {
+  id: string; marketId: number; ticker: string; outcome: number; price: number; filledShares: number; lockedTokens: number
+  marketState: 'trading' | 'settled' | 'void'; winner: number | null; settled: boolean; owedTokens: number | null; backTokens: number | null; premiumUsd: number | null
+}
 
 export interface TokenizedInfo {
   ticker: string; symbol: string; available: boolean; name?: string; address?: Address; decimals?: number; totalSupply?: number; multiplier?: number

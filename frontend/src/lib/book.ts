@@ -18,6 +18,7 @@ function walk(ladder: BookOrder[], shares: number): { fills: Fill[]; missing: nu
     if (need <= 1e-9) break
     const take = lot(Math.min(need, o.shares))
     if (take <= 0) continue
+    if (o.covered && take * (1 - o.price) < 0.05) continue // the contract refuses token-backed fills that lock only dust
     fills.push({ id: o.id, shares: take, price: o.price, outcome: o.outcome }); notional += take * o.price; need -= take
   }
   return { fills, missing: Math.max(0, need), notional }
