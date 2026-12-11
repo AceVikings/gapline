@@ -33,12 +33,13 @@ body {
 @media (hover: hover) and (pointer: fine) {
   body, a, button, select, input, label, summary { cursor: none; }
 }
-*, *::before, *::after { box-sizing: border-box; border-color: var(--line); }
-a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
-:focus { outline: none; }
-:focus-visible { outline: 1px solid #ff4d00; outline-offset: 3px; }
-.on-dark :focus-visible, .menu-open :focus-visible { outline-color: #fff; }
+/* Tailwind's preflight already resets box-sizing, links and buttons. Defaults only, in the base layer, so utilities always win. */
+@layer base {
+  *, ::before, ::after { border-color: var(--line); }
+  :focus { outline: none; }
+  :focus-visible { outline: 1px solid #ff4d00; outline-offset: 3px; }
+  .on-dark :focus-visible, .menu-open :focus-visible { outline-color: #fff; }
+}
 ::selection { background: #ff4d00; color: #000; }
 
 .display { font-weight: 700; letter-spacing: -0.05em; line-height: 0.9; }

@@ -84,7 +84,7 @@ export default function Market() {
       </div>
 
       <div className="mt-12"><GetStarted /></div>
-      <QuickBet market={m} outcome={outcome} setOutcome={setOutcome} balance={balance} allowance={allowance} refresh={refresh} holdings={holdings} />
+      <QuickBet market={m} balance={balance} allowance={allowance} refresh={refresh} holdings={holdings} />
 
       <section className="mt-16" aria-label="Shadow Price">
         <div className="mono muted mb-4">What the crowd expects</div>
