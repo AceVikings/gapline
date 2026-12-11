@@ -152,13 +152,13 @@ export function startMaker() {
       const w = Math.min(0.7, nTrades * 0.12)
       const fair = clamp((1 - w) * prior[o] + w * (lastPx.get(o) ?? prior[o]), 0.003, 0.97)
       const half = Math.max(0.004, 0.05 * fair)
-      const depth = Math.round(120 + 900 * Math.sqrt(fair))   // shares per side; thin in the tails, deep in the middle
+      const depth = Math.round(420 + 900 * Math.sqrt(fair))   // shares per side; thin in the tails, deep in the middle
       for (const isBid of [true, false]) {
         const px = Math.round(((isBid ? fair - half : fair + half) * 10000) / TICK) * TICK
         const price = clamp(px, 10, 9990)
         const mine = open.find((r: any) => r.outcome === o && r.is_bid === isBid)
         const off = mine ? Math.abs(Number(mine.price) - price) : 0
-        const thin = mine ? Number(mine.remaining6) / 1e6 < depth * 0.4 : false
+        const thin = mine ? Number(mine.remaining6) / 1e6 < depth * 0.7 : false
         if (mine && off < 25 && !thin) continue
         if (budget <= 0) break
         try {
