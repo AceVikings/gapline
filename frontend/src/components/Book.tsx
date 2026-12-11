@@ -102,7 +102,7 @@ export function BookRangeBet({ market: m, balance, allowance, refresh }: { marke
       <div className="mt-12 grid gap-4 sm:grid-cols-3">
         <div className="hair-t pt-3"><div className="mono-sm muted">You win if it opens</div><div className="num text-2xl font-bold tracking-tighter">{dollars(loPrice)} – {dollars(hiPrice)}</div></div>
         <div className="hair-t pt-3"><div className="mono-sm muted">Crowd chance</div><div className="num text-2xl font-bold tracking-tighter">{pct(chance, 0)}</div></div>
-        <div className="hair-t pt-3"><div className="mono-sm muted">${stake} wins</div><div className="num text-2xl font-bold tracking-tighter">{plan.shares > 0 ? usd(plan.shares, 0) : '…'}</div></div>
+        <div className="hair-t pt-3"><div className="mono-sm muted">${stake} returns</div><div className="num text-2xl font-bold tracking-tighter">{plan.shares > 0 ? <>{usd(plan.shares, 0)} <span className="text-base font-normal muted">+{Math.round((plan.shares / plan.cost - 1) * 100)}%</span></> : '…'}</div></div>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <span className="mono-sm muted">Stake</span>
@@ -113,8 +113,8 @@ export function BookRangeBet({ market: m, balance, allowance, refresh }: { marke
       </div>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
         <div className="num text-lg">
-          {plan.shares > 0 ? <>Pay <b>{usd(plan.cost)}</b> to win <b>{usd(plan.shares)}</b> if {m.ticker} opens {dollars(loPrice)}–{dollars(hiPrice)}.</> : <span role="status">Nobody is offering this range right now. Try a wider range, or make your own offer below.</span>}
-          {plan.shares > 0 && <div className="muted text-sm">Filled against other people's offers at {cents(plan.avgPrice)} average. Includes the 0.5% fee. {picked.length > 1 ? `${picked.length} ranges in one transaction. ` : ''}You can sell early any time before the freeze.</div>}
+          {plan.shares > 0 ? <>Pay <b>{usd(plan.cost)}</b> to win <b>{usd(plan.shares)}</b> (<b>+{Math.round((plan.shares / plan.cost - 1) * 100)}%</b>) if {m.ticker} opens {dollars(loPrice)}–{dollars(hiPrice)}.</> : <span role="status">Nobody is offering this range right now. Try a wider range, or make your own offer below.</span>}
+          {plan.shares > 0 && <div className="muted text-sm">Your return comes from the offers you fill: you pay {cents(plan.avgPrice)} per $1 on average, so the payout is $1 divided by that price. It changes as the book moves, and it is locked in once your bet fills. Includes the 0.5% fee. {picked.length > 1 ? `${picked.length} ranges in one transaction. ` : ''}You can sell early any time before the freeze.</div>}
         </div>
         {app.ready ? (
           <button className="btn" disabled={!trading || w.busy || plan.shares <= 0 || short_} onClick={place}>
@@ -155,7 +155,7 @@ export function BookProtect({ market: m, balance, allowance, refresh }: { market
       <div className="mt-3 flex flex-wrap items-center gap-3"><span className="mono-sm muted">Payout if it does</span>
         {AMOUNTS.map((a) => <button key={a} className={`chip mono-sm ${amount === a ? 'on' : ''}`} onClick={() => setAmount(a)}>${a}</button>)}</div>
       <div className="num mt-6 text-lg">
-        {plan.shares > 0 ? <>Pay <b>{usd(plan.cost)}</b> to get <b>{usd(plan.shares, 0)}</b> if {m.ticker} opens below <b>${(last * (1 - drop)).toFixed(2)}</b>.</> : 'Nobody is offering this cover right now.'}
+        {plan.shares > 0 ? <>Pay <b>{usd(plan.cost)}</b> to get <b>{usd(plan.shares, 0)}</b> ({(plan.shares / plan.cost).toFixed(0)}x) if {m.ticker} opens below <b>${(last * (1 - drop)).toFixed(2)}</b>.</> : 'Nobody is offering this cover right now.'}
         <div className="muted text-sm">Crowd chance of that drop: {pct(chance, 1)}.{plan.shares < amount && plan.shares > 0 ? ` Only ${usd(plan.shares, 0)} of cover is on offer at the moment.` : ''} One transaction, sell back any time before the freeze.</div>
       </div>
       {app.ready ? <button className="btn mt-5" disabled={!trading || w.busy || plan.shares <= 0 || plan.cost > Number(balance) / 1e6} onClick={place}>{w.busy ? 'Confirm in wallet…' : trading ? `Protect for ${usd(plan.cost)}` : 'Trading is closed'}</button>
@@ -208,8 +208,8 @@ export function MakeOffer({ market: m, balance, allowance, refresh }: { market: 
       </div>
       <div className="num mt-6 text-base">
         {valid ? (isBid
-          ? <>You put up <b>{usd(escrow)}</b> and win <b>{usd(shares)}</b> if {m.ticker} opens {rangeLabel(m, outcome)}. Someone else wins your {usd(escrow)} if it does not.</>
-          : <>You put up <b>{usd(escrow)}</b> and win <b>{usd(price * shares)}</b> if {m.ticker} does <b>not</b> open {rangeLabel(m, outcome)}. A buyer pays you {cents(price)} per $1 and wins {usd(shares)} if it does.</>) : 'Enter a price between 0.01¢ and 99.99¢ and a size of at least $0.01.'}
+          ? <>You put up <b>{usd(escrow)}</b> and win <b>{usd(shares)}</b> (<b>+{Math.round((shares / escrow - 1) * 100)}%</b>) if {m.ticker} opens {rangeLabel(m, outcome)}. The person who takes your offer wins your {usd(escrow)} if it does not.</>
+          : <>You put up <b>{usd(escrow)}</b> and win <b>{usd(price * shares)}</b> (<b>+{Math.round((price / (1 - price)) * 100)}%</b>) if {m.ticker} does <b>not</b> open {rangeLabel(m, outcome)}. A buyer pays you {cents(price)} per $1 and wins {usd(shares)} if it does.</>) : 'Enter a price between 0.01¢ and 99.99¢ and a size of at least $0.01.'}
         <div className="muted text-sm">Best offers now: buy {b.bestBid !== null ? cents(b.bestBid) : 'none'} · sell {b.bestAsk !== null ? cents(b.bestAsk) : 'none'}.</div>
       </div>
       {app.ready ? <button className="btn mt-5" disabled={!trading || w.busy || !valid || escrow > Number(balance) / 1e6} onClick={place}>{w.busy ? 'Confirm in wallet…' : 'Post offer'}</button>

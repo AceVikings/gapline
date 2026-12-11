@@ -12,6 +12,9 @@ Markets on where a stock opens after the close. Built for the Base Stocks Maxxin
 - `frontend/` Vite, React, Tailwind, RainbowKit/wagmi.
 - `shared/` deployment addresses and ABIs.
 
+## How returns work
+Every share pays $1 if its price range wins, so a bet's return is set by the order book. Fill offers at 40¢ and a win pays $1 per 40¢ (2.5x); fill 10¢ offers and it pays 10x. A range bet buys equal shares across the selected ranges from the cheapest offers up, so the cost and the payout both come from the book at that moment; the payout is locked when the bet fills. Selling early fills other people's buy offers at their price. Makers set their own price, so their return is the other side of the same trade. The app shows the return on every bet before you sign.
+
 ## Status and disclosures (read this before judging)
 - **Testnet only.** Test USDC from the in-app faucet has no value. Not available to US persons.
 - **Seeded activity.** The volume, order flow and positions you see on the demo markets come from five team-operated testnet wallets run by `backend/scripts/seed-testnet.ts`. They are real onchain transactions, but they are ours, not independent users.

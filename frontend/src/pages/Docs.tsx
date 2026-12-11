@@ -14,6 +14,17 @@ const SECTIONS: [string, string, React.ReactNode][] = [
       <p>The market freezes 60 seconds before the open. The oracle's final opening price selects the winning bucket (and leaf). A print exactly on an edge belongs to the less severe bucket. If the open cannot be established, the market is voided and everyone is refunded at cost, including fees.</p>
     </>
   )],
+  ['returns', 'How returns work', (
+    <>
+      <p>Every share pays $1 if its price range wins and nothing otherwise, so your return is set by the price you paid. Pay 40¢ per share and a win returns $1 (a 2.5x payout, +150%); pay 10¢ and it returns 10x. The price is whatever the offers you fill ask, so the same $10 can return more or less depending on the order book at that moment.</p>
+      <ul>
+        <li><b>A range bet</b> buys the same number of shares in each price range you select, filling the cheapest offers first. The cost is the sum of those fills plus the 0.5% fee; the payout is the number of shares, whichever range in your selection the open lands in.</li>
+        <li><b>Your return is fixed when your bet fills.</b> Later price moves change what you could sell for, not what a winning share pays.</li>
+        <li><b>Selling early</b> fills other people's buy offers. You get their price, less the fee.</li>
+        <li><b>Making an offer</b> sets your own price. If it fills, you are matched with the person on the other side at exactly your price; the person betting against a range wins your stake when it misses.</li>
+      </ul>
+    </>
+  )],
   ['guard', 'Gap Guard math', (
     <>
       <p>Protect tonight, as shown on the market page, buys every price zone below a level you choose from other people's offers; it pays the chosen amount if the open lands at or below that level. The vault-underwritten Gap Guard described next is implemented in the contracts but switched off on this deployment.</p>
