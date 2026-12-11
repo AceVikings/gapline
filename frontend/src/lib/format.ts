@@ -41,7 +41,7 @@ export function short(a: string, n = 4): string {
 }
 export function dt(ts: number | null | undefined): string {
   if (!ts) return '–'
-  return new Date(ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+  return new Date(ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC'
 }
 export function ago(ts: number | null | undefined, now = Date.now() / 1000): string {
   if (!ts) return '–'

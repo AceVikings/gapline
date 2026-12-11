@@ -116,7 +116,16 @@ export default function Market() {
 
       <section className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
         <TradeTicket market={m} outcome={outcome} setOutcome={setOutcome} holdings={holdings} allowance={allowance} balance={balance} refresh={refresh} />
-        <GuardPanel market={m} allowance={allowance} balance={balance} refresh={refresh} />
+        {app.config?.phase === 'guard-live' ? (
+          <GuardPanel market={m} allowance={allowance} balance={balance} refresh={refresh} />
+        ) : (
+          <div className="hair rounded-[40px] p-8">
+            <div className="mono muted mb-2">Gap Guard</div>
+            <h2 className="m-0 text-3xl font-bold tracking-tighter">Protection comes next</h2>
+            <p className="muted mt-3 max-w-md">Gapline is in shadow mode: public markets, no protection and no LP money. Gap Guard switches on once the scoreboard shows the crowd's price is calibrated.</p>
+            <Link className="btn sm ghost mt-4 inline-block" to="/scoreboard">See the scoreboard</Link>
+          </div>
+        )}
       </section>
 
       {held.length > 0 && (

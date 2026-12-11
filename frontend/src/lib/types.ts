@@ -11,6 +11,7 @@ export interface Config {
   geo: { allowed: boolean; country: string | null; reason?: string }
   minGuardDepthUsd: number
   feeBps: number
+  phase?: 'shadow' | 'guard-live' | 'oracle-only'
 }
 
 export interface Stock {
