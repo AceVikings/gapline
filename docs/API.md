@@ -1,5 +1,13 @@
 # Gapline API (backend ↔ frontend contract)
 
+**Peer-to-peer venue (default):**
+- `GET /api/book/markets?status=trading|settled|void|all` list of markets with buckets (`price` = the crowd's normalised chance from the book).
+- `GET /api/book/markets/:id` market detail: `buckets[{ index, label, loGap, hiGap, price, bestBid, bestAsk, bidShares, askShares, last }]`, open `orders[{ id, maker, outcome, isBid, price, shares }]`, recent `trades`, `volumeUsd`, `traders`, `fills`, `crowd{ expectedGap, expectedOpen, low80, high80 }`, `shadow`.
+- `GET /api/book/orders?maker=0x…` open offers of one wallet.
+- `GET /api/config` also returns `contracts.gapbook`.
+
+The sections below describe the earlier LMSR venue's endpoints, which are still served for the fallback pages (`/lmsr/:id`).
+
 Base URL: `VITE_API_URL` (default `http://localhost:8787`). All responses JSON. Money = integer strings in USDC base units (6dp) unless named `*Usd` (number). Prices from oracle = integer strings with 8 decimals. Gaps are signed ppm of last close (1_000_000 = +100%). Timestamps = unix seconds.
 
 Chain reads/writes (trade, guard, claim, deposit…) go **directly to the contracts with viem** using `shared/abi/*.json` and `shared/deployment.<chainId>.json`. The API supplies indexed/enriched data and the checks the contracts cannot do.

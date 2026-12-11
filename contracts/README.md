@@ -1,66 +1,14 @@
-## Foundry
+# Contracts
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Foundry project. `forge test` runs 23 tests.
 
-Foundry consists of:
+| File | Purpose |
+|---|---|
+| `src/GapBook.sol` | Peer-to-peer gap markets: YES/NO pairs per bucket, limit offers, batch taking, settlement, void |
+| `src/GapOracle.sol` | Bonded resolvers, median proposal, dispute window, configurable quorum |
+| `src/ShadowPrice.sol` | Public expected-open and uncertainty feed (reads the LMSR venue) |
+| `src/Gapline.sol`, `src/LMSR.sol` | Earlier LMSR venue with vaults and Gap Guard (kept as a fallback) |
+| `src/TestUSDC.sol` | Testnet USDC with a faucet |
+| `script/Deploy.s.sol` | Deploys oracle, Gapline, ShadowPrice and test USDC (`DEPLOYER_KEY`, `KEEPER`, optional `PYTH`, `QUORUM`) |
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
-
-## Documentation
-
-https://book.getfoundry.sh/
-
-## Usage
-
-### Build
-
-```shell
-$ forge build
-```
-
-### Test
-
-```shell
-$ forge test
-```
-
-### Format
-
-```shell
-$ forge fmt
-```
-
-### Gas Snapshots
-
-```shell
-$ forge snapshot
-```
-
-### Anvil
-
-```shell
-$ anvil
-```
-
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+`lib/` holds the sources of solady and forge-std that the contracts import. See [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).

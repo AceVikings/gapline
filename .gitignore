@@ -10,3 +10,6 @@ contracts/broadcast
 .project
 *.key
 shared/deployment.31337.json
+e2e/.wallet.json
+e2e/out
+e2e/node_modules

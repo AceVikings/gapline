@@ -1,0 +1,6 @@
+title = "gapline gitleaks config"
+[extend]
+useDefault = true
+[allowlist]
+description = "third-party test vectors in vendored solady (public WebAuthn / JWT fixtures)"
+paths = ['''contracts/lib/''']

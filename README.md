@@ -1,34 +1,80 @@
 # Gapline
 
-Markets on where a stock opens after the close. Built for the Base Stocks Maxxing quest (Programmable Stock Markets track). Live on Base Sepolia, testnet only.
+**A market on where a stock opens.** Stocks close every evening and every weekend, but news does not. Gapline lets people trade the opening gap, priced by the people trading it. Track: **Programmable Stock Markets** (Base Stocks Maxxing).
 
-- App: https://gapline-61vg.onrender.com
-- API: https://d3e0rssck84ym0.cloudfront.net
-- Contracts: addresses in `shared/deployment.84532.json` (Gapline, GapOracle, ShadowPrice, GapBook, test USDC)
+- **Live app:** https://gapline-61vg.onrender.com (Base Sepolia, test funds only)
+- **Demo video:** posted on X, tagging @buildonbase (link in the submission form)
+- **API:** https://d3e0rssck84ym0.cloudfront.net/api/book/markets
 
-## What is in this repo
-- `contracts/` Foundry. `Gapline` (LMSR gap markets with batch buy/sell), `GapOracle` (bonded resolvers, median, dispute window), `ShadowPrice` (public expected open and uncertainty feed), `GapBook` (peer-to-peer maker/taker venue), tests.
-- `backend/` Fastify, keeper, resolvers, indexer, Postgres. Opens overnight and weekend markets from oracle closes and settles them.
-- `frontend/` Vite, React, Tailwind, RainbowKit/wagmi.
-- `shared/` deployment addresses and ABIs.
+## Screens
+| Order book with depth | Range bet with its return |
+|---|---|
+| ![Order book](docs/screens/order-book.jpg) | ![Range bet](docs/screens/range-bet.jpg) |
+
+| Make an offer and Protect tonight | Positions |
+|---|---|
+| ![Offer and protect](docs/screens/offer-and-protect.jpg) | ![Positions](docs/screens/positions.jpg) |
+
+## The idea
+Every weeknight, weekend and holiday, a stock cannot trade but its price keeps being decided. Gapline opens one market per stock for each closed stretch. The question is simple: **where will it open?** The answer space is 21 price ranges, fine near the last close and wide in the tails. You pick the range you believe in (or a run of adjacent ranges), see what it pays, and bet. When the market opens, the official opening price picks the winning range and winners claim $1 per share.
+
+## What is new
+1. **Peer-to-peer gap markets with no vault.** Every price range is a pair of shares backed by exactly $1 of USDC: one pays if the open lands there, the other pays if it does not. People post offers at prices they choose and other people take them. The book is always solvent and there is no pooled counterparty to underwrite.
+2. **Returns come from the order book.** A share pays $1, so a bet's return is $1 divided by the price paid. A range bet fills the cheapest offers across the ranges you pick in one transaction, and the app shows the return before you sign.
+3. **A price with its uncertainty, for closed hours.** From the book's own prices the app derives the crowd's expected open and an 80% range, a public "Shadow Price" that other contracts can read (`ShadowPrice` on the older venue; the market pages compute it from the book).
+4. **A real settlement path.** Bonded resolvers report official opening and closing prices, a median is proposed, there is a 20 minute dispute window, then the market settles or, if the data never arrives, is voided and refunded.
+5. **Protection without an underwriter.** "Protect tonight" buys every price range below a level you choose from other people's offers, so it pays like a put and is filled by the market.
+
+## Try it in two minutes
+1. Open the app, connect a wallet on Base Sepolia (RainbowKit; the "Get started" list walks you through it).
+2. Claim test ETH (any Base Sepolia faucet) and **10,000 test USDC** (one click in the app), and accept the terms.
+3. Open a market (for example AAPL), drag the two handles on the chart around a price range, and **Bet**. The app shows what you pay and what you win.
+4. Try **Make an offer** (name your own price), the **order book** (click a row for depth), **Protect tonight**, and **Sell everything**.
+5. After the 14:30 UTC open the oracle settles the market and the Claim button appears. The Oracle page shows each resolver's report and the dispute window.
+
+## Contracts (Base Sepolia, chain 84532)
+| Contract | Address |
+|---|---|
+| GapBook (peer-to-peer venue) | [`0x1E3872a20Baa7c8998E844F5b5d541a6b035d94F`](https://sepolia.basescan.org/address/0x1E3872a20Baa7c8998E844F5b5d541a6b035d94F) |
+| GapOracle | [`0xf08d7896509D53f686158F906CAF92567Eec35b0`](https://sepolia.basescan.org/address/0xf08d7896509D53f686158F906CAF92567Eec35b0) |
+| Gapline (LMSR venue, fallback) | [`0x3f54f05eE8e0700D71B2f903f35B1e5f9d5E8497`](https://sepolia.basescan.org/address/0x3f54f05eE8e0700D71B2f903f35B1e5f9d5E8497) |
+| ShadowPrice | [`0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4`](https://sepolia.basescan.org/address/0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4) |
+| Test USDC | [`0x17437d5520211f089F8a0eb5EfB175e9049Ae997`](https://sepolia.basescan.org/address/0x17437d5520211f089F8a0eb5EfB175e9049Ae997) |
+
+Source in [`contracts/src`](contracts/src), ABIs in [`shared/abi`](shared/abi), addresses in [`shared/deployment.84532.json`](shared/deployment.84532.json).
+
+## How it fits together
+```
+ resolvers (Twelve Data, Massive, Alpha Vantage) ──report──▶ GapOracle ──final open──▶ GapBook.settle
+ keeper ──creates markets from final closes, settles──▶ GapBook ◀──post / take offers── people, market-maker wallet
+ indexer ──events──▶ Postgres ──▶ API ──▶ React app (reads prices from the book, sends transactions straight to the contracts)
+```
+- `contracts/` Foundry. `GapBook` (peer-to-peer venue), `GapOracle`, `ShadowPrice`, `Gapline` (LMSR venue kept as a fallback at `/lmsr/:id`), 23 tests.
+- `backend/` Node/TypeScript. Keeper, resolvers, indexer, the team market-maker, REST API.
+- `frontend/` Vite, React, Tailwind, wagmi + RainbowKit.
+- `e2e/` Browser test of the full flow on the live app.
+- `docs/` [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [original design spec](docs/original-spec.md).
 
 ## How returns work
-Every share pays $1 if its price range wins, so a bet's return is set by the order book. Fill offers at 40¢ and a win pays $1 per 40¢ (2.5x); fill 10¢ offers and it pays 10x. A range bet buys equal shares across the selected ranges from the cheapest offers up, so the cost and the payout both come from the book at that moment; the payout is locked when the bet fills. Selling early fills other people's buy offers at their price. Makers set their own price, so their return is the other side of the same trade. The app shows the return on every bet before you sign.
+A share pays $1 if its range wins, so if you fill offers at 40¢ a win returns 2.5x; at 10¢, 10x. The return is fixed when your bet fills. Selling early fills other people's buy offers at their price. Makers set their own price, so their return is the other side of the same trade.
 
-## Status and disclosures (read this before judging)
-- **Testnet only.** Test USDC from the in-app faucet has no value. Not available to US persons.
-- **Seeded activity.** The volume, order flow and positions you see on the demo markets come from five team-operated testnet wallets run by `backend/scripts/seed-testnet.ts`. They are real onchain transactions, but they are ours, not independent users.
-- **Oracle.** Prices come from bonded resolvers (Twelve Data, Massive, Alpha Vantage), all run by the team. The testnet deployment runs with a quorum of 2 instead of the spec's 3 (`GapOracle.setQuorum`, default 3), so one failing data source does not block a market. A 20 minute dispute window still applies.
-- **Gap Guard** (vault-underwritten protection) is implemented in `Gapline` and tested, but switched off on the demo deployment. The site's "Protect tonight" card is separate: it buys the downside price zones through the normal batch buy, filled by the market, no vault underwriting.
-- **Vaults.** The LMSR-era vaults are funded with test USDC by the team and LP deposits are closed; the peer-to-peer venue does not use them.
-- **Peer-to-peer venue.** The app trades on `GapBook`: people post offers at prices they choose and other people take them. There is no pooled counterparty and prices are set by the offers (dynamic pricing). A team-run market-maker wallet (`backend/src/book.ts`, key in SSM) posts two-sided quotes around a volatility model so every market always has a counterparty, and the five team trader wallets post and take offers too (`backend/scripts/seed-book.ts`). Everything is an onchain order or fill. The older LMSR/vault contracts (`Gapline`) are still deployed and reachable at `/lmsr/:id`.
-- **Shadow Price** on the oracle page still reads the LMSR contract; the market pages compute the crowd's expected open and 80% range from the book's own prices.
-- **What was built during the Quest Period:** the whole project, from the contracts to the app and keeper, plus overnight markets, batch range bets, the Shadow Price oracle, and GapBook.
+## Honest status (please read)
+- **Testnet only.** Test USDC has no value. Not available to US persons (the app blocks US and sanctioned regions at the edge and asks users to attest).
+- **Seeded activity.** The offers, volume and trades you see on the demo markets come from a **team-run market-maker wallet** and **five team trader wallets** (`backend/src/book.ts`, `backend/scripts/seed-book.ts`). They are real onchain orders and fills, but they are ours. The market maker quotes around a volatility model so there is always a counterparty; anyone else can trade against it or against each other.
+- **Oracle is team-run on testnet.** The three resolvers are ours, and the deployment runs with a quorum of 2 (the contract default and the spec are 3; `GapOracle.setQuorum`). A 20 minute dispute window still applies.
+- **Gap Guard** (vault-underwritten protection, implemented in `Gapline` and tested) is switched off. The older LMSR/vault contracts are deployed but the app's default venue is `GapBook`.
+- **Shadow Price on the Oracle page** still reads the LMSR contract; market pages compute the expected open and range from the book.
+- **Known limits:** thin tail ranges can leave small leftovers when selling everything; there is no on-chain sorted book (the app computes the best fills and the contract checks them); settlement needs the official open price from at least two resolvers.
+- **Built during the Quest Period:** everything here, from the contracts and oracle to the keeper, the app and the tests, including overnight and weekend markets, batch range bets, and the peer-to-peer venue.
 
 ## Run it
 ```
-cd contracts && forge test
-cd backend && npm ci && npm run build
-cd frontend && npm ci && npm run build
+cd contracts && forge test                       # 23 tests
+cd backend  && npm ci && npm run typecheck       # needs DATABASE_URL, KEEPER_KEY, MAKER_KEY, RESOLVER_KEYS, data-source keys to run
+cd frontend && npm ci && npm run build           # VITE_API_URL, VITE_CHAIN_ID=84532
+cd e2e && npm i && npm test                      # browser test on the live app
 ```
-Frontend env: `VITE_API_URL`, `VITE_CHAIN_ID=84532`. Backend env is read from SSM in production (`/gapline/*`).
+Backend configuration is read from environment variables (SSM parameters in production); see `backend/src/config.ts`. No secrets are committed.
+
+## License
+MIT

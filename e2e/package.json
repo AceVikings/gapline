@@ -1,0 +1,8 @@
+{
+  "name": "gapline-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser end-to-end test: drives the live app with a throwaway wallet on Base Sepolia",
+  "scripts": { "test": "node flow.mjs" },
+  "dependencies": { "playwright-core": "^1.50.0", "viem": "^2.0.0" }
+}

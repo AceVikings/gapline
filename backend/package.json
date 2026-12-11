@@ -6,8 +6,7 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit",
-    "bootstrap": "tsx src/bootstrap.ts",
-    "test": "tsx --test src/*.test.ts"
+    "bootstrap": "tsx src/bootstrap.ts"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",
