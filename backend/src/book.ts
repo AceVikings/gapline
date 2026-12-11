@@ -152,7 +152,8 @@ export function startMaker() {
       const w = Math.min(0.7, nTrades * 0.12)
       const fair = clamp((1 - w) * prior[o] + w * (lastPx.get(o) ?? prior[o]), 0.003, 0.97)
       const half = Math.max(0.004, 0.05 * fair)
-      const depth = Math.round(420 + 900 * Math.sqrt(fair))   // shares per side; thin in the tails, deep in the middle
+      const tail = o <= 8 || o >= 12
+      const depth = Math.round(tail ? 1500 : 420 + 900 * Math.sqrt(fair))   // shares per side; deep enough in the tails for real downside cover, middle scaled by price
       for (const isBid of [true, false]) {
         const px = Math.round(((isBid ? fair - half : fair + half) * 10000) / TICK) * TICK
         const price = clamp(px, 10, 9990)

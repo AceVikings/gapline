@@ -14,6 +14,12 @@ const SECTIONS: [string, string, React.ReactNode][] = [
       <p>The market freezes 60 seconds before the open. The oracle's final opening price selects the winning bucket (and leaf). A print exactly on an edge belongs to the less severe bucket. If the open cannot be established, the market is voided and everyone is refunded at cost, including fees.</p>
     </>
   )],
+  ['tokenized', 'Tokenized stocks', (
+    <>
+      <p>Where Coinbase has issued a tokenized version of a stock on Base, its market page shows the token, its Chainlink NAV price feed and your balance, all read from Base mainnet. The NAV feed updates in pre-market, so it is a live read on the stock while it is closed, shown next to the crowd's expected open. If you hold the token, Cover my holding sizes Protect tonight to it.</p>
+      <p>Gapline does not hold or trade the tokens. Today only TSLAc exists among the stocks with live markets; the page says so for the others.</p>
+    </>
+  )],
   ['returns', 'How returns work', (
     <>
       <p>Every share pays $1 if its price range wins and nothing otherwise, so your return is set by the price you paid. Pay 40¢ per share and a win returns $1 (a 2.5x payout, +150%); pay 10¢ and it returns 10x. The price is whatever the offers you fill ask, so the same $10 can return more or less depending on the order book at that moment.</p>

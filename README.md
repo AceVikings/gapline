@@ -55,6 +55,9 @@ Source in [`contracts/src`](contracts/src), ABIs in [`shared/abi`](shared/abi), 
 - `e2e/` Browser test of the full flow on the live app.
 - `docs/` [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md).
 
+## Tokenized stocks
+Each market page reads the Coinbase tokenized version of its stock from **Base mainnet** where one exists: the token record (contract, supply, share multiplier) from Coinbase's public Tokenized Stocks API, the live **Chainlink NAV feed** price (which updates in pre-market, so it shows how the stock is trading while the market is closed, next to the crowd's expected open), and the connected wallet's balance. A holder can press **Cover my TSLAc for tonight** to size Protect tonight to their holding. Today only TSLAc exists among our five stocks (AAPL, MSFT, NVDA and AMZN have no tokenized version in the API yet). The market itself trades test USDC on Base Sepolia and settles on the stock's official open; Gapline does not hold or trade the tokens. See `backend/src/tokenized.ts` and `frontend/src/components/TokenizedCard.tsx`.
+
 ## How returns work
 A share pays $1 if its range wins, so if you fill offers at 40¢ a win returns 2.5x; at 10¢, 10x. The return is fixed when your bet fills. Selling early fills other people's buy offers at their price. Makers set their own price, so their return is the other side of the same trade.
 
