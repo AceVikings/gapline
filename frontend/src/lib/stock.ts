@@ -41,7 +41,7 @@ export function useLockFor(mid: number, outcome: number, price1e4: number, size6
   return v
 }
 
-/** Locks for several steps in one multicall. */
+/** Locks for several steps. */
 export function useLocksFor(mid: number, steps: { outcome: number; price1e4: number; size6: bigint }[], enabled: boolean): bigint[] | null {
   const app = useApp()
   const book = app.config?.contracts.gapbook
@@ -51,8 +51,8 @@ export function useLocksFor(mid: number, steps: { outcome: number; price1e4: num
     setV(null)
     if (!enabled || !book || !app.publicClient || !steps.length) return
     let live = true
-    app.publicClient.multicall({ allowFailure: false, contracts: steps.map((s) => ({ address: book, abi: gapbookAbi, functionName: 'lockFor', args: [BigInt(mid), s.outcome, s.price1e4, s.size6] })) as never })
-      .then((r) => { if (live) setV(r as unknown as bigint[]) }, () => { if (live) setV(null) })
+    Promise.all(steps.map((s) => app.publicClient!.readContract({ address: book, abi: gapbookAbi, functionName: 'lockFor', args: [BigInt(mid), s.outcome, s.price1e4, s.size6] }) as Promise<bigint>))
+      .then((r) => { if (live) setV(r) }, () => { if (live) setV(null) })
     return () => { live = false }
   }, [book, app.publicClient, mid, key, enabled])
   return v
