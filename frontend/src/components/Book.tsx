@@ -166,10 +166,10 @@ export function BookProtect({ market: m, balance, allowance, refresh }: { market
 }
 
 /** Post your own offer. Back a range at a price you set, or offer the other side to whoever wants it. */
-export function MakeOffer({ market: m, balance, allowance, refresh }: { market: BookMarketDetail; balance: bigint; allowance: bigint; refresh: () => void }) {
+export function MakeOffer({ market: m, balance, allowance, refresh, focus, onFocus }: { market: BookMarketDetail; balance: bigint; allowance: bigint; refresh: () => void; focus: number; onFocus: (o: number) => void }) {
   const app = useApp()
   const now = useNow()
-  const [outcome, setOutcome] = useState(10)
+  const outcome = focus, setOutcome = onFocus   // the offer follows the range picked in the order book
   const [isBid, setIsBid] = useState(true)
   const [cts, setCts] = useState('35')
   const [size, setSize] = useState('50')

@@ -56,7 +56,7 @@ export default function BookMarket() {
       <BookTable market={m} focus={focus} setFocus={setFocus} />
 
       <section className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <div><MakeOffer market={m} balance={balance} allowance={allowance} refresh={refresh} /><MyOffers market={m} refresh={refresh} /></div>
+        <div><MakeOffer market={m} balance={balance} allowance={allowance} refresh={refresh} focus={focus} onFocus={setFocus} /><MyOffers market={m} refresh={refresh} /></div>
         <BookProtect market={m} balance={balance} allowance={allowance} refresh={refresh} />
       </section>
 
