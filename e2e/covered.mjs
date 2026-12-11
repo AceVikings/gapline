@@ -120,21 +120,21 @@ if (phase === '1') {
   const bodyA = await text(a.page)
   ok(/paid [\d.,]+ TSLAc, got back/i.test(bodyA), 'holder sees what was paid and returned: ' + (bodyA.match(/paid [\d.,]+ TSLAc, got back[^\n]*/) || [''])[0].slice(0, 100))
   await a.page.screenshot({ path: here('./out/c5-holder-settled.png') })
-  await a.browser.close()
+  await a.page.unrouteAll({ behavior: 'ignoreErrors' }); await a.browser.close()
   // taker: claim USDC + tokens in the browser
   const b = await open(B)
   await b.page.locator('#positions').scrollIntoViewIfNeeded().catch(() => {})
   const claim = b.page.getByRole('button', { name: /^Claim/ })
   const label = await claim.first().innerText().catch(() => '')
   console.log('claim button:', label)
-  if (/TSLAc/.test(label)) {
+  if (/TSLAc/i.test(label)) {
     await b.page.screenshot({ path: here('./out/c6-taker-claim.png') })
     await claim.first().click()
     ok(await confirmed(b.page, 'Claim: confirmed', 120000), 'taker claimed')
     const tB1 = await tokBal(B.account.address)
     ok(tB1 > tB0, `taker was paid ${Number(tB1 - tB0) / 1e8} TSLAc in kind`)
   } else console.log('no covered range hit for this taker (the open landed elsewhere): claim shows', label || 'nothing to claim')
-  await b.browser.close()
+  await b.page.unrouteAll({ behavior: 'ignoreErrors' }); await b.browser.close()
   const tA1 = await tokBal(A.account.address)
   ok(tA1 >= tA0, `holder tokens after settlement: ${Number(tA1) / 1e8} TSLAc`)
 }
