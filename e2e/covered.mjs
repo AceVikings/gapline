@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import { createWalletClient, http, parseAbi, parseEther } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { baseSepolia } from 'viem/chains'
-import { newWallet, launch, API, APP, RPC, pub } from './lib.mjs'
+import { newWallet, launch, API, APP, RPC, pub, checkAttribution } from './lib.mjs'
 const here = (f) => new URL(f, import.meta.url).pathname
 fs.mkdirSync(here('./out'), { recursive: true })
 process.env.WALLET_FILE = process.env.WALLET_A || here('./.walletA.json')
@@ -89,6 +89,7 @@ if (phase === '1') {
   ok(/Your token-backed offers/i.test(body) || /backed by/i.test(body), 'locked collateral is listed')
   await page.locator('#locked').scrollIntoViewIfNeeded().catch(() => {})
   await page.screenshot({ path: here('./out/c4-locked.png') })
+  await checkAttribution(ok)
   await browser.close()
   // 4. the taker buys every token-backed offer from the holder, paying USDC
   const wcB = createWalletClient({ account: B.account, chain: baseSepolia, transport: http(RPC) })

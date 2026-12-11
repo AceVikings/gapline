@@ -5,6 +5,7 @@
 - **Live app:** https://gapline-61vg.onrender.com (Base Sepolia, test funds only)
 - **Demo video:** posted on X, tagging @buildonbase (link in the submission form)
 - **API:** https://d3e0rssck84ym0.cloudfront.net/api/book/markets
+- **Builder Code:** `bc_cwqeh8as` (Base Dashboard). The app appends it to every transaction it sends as an [ERC-8021](https://eips.ethereum.org/EIPS/eip-8021) data suffix (`frontend/src/lib/builder.ts`); the end-to-end test checks it on-chain.
 
 ## Screens
 | Order book with depth | Range bet with its return |

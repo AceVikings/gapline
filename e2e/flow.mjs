@@ -1,14 +1,15 @@
 import fs from 'node:fs'
 fs.mkdirSync(new URL('./out', import.meta.url).pathname, { recursive: true })
-import { newWallet, launch, API, APP } from './lib.mjs'
+import { newWallet, launch, API, APP, checkAttribution } from './lib.mjs'
 const w = await newWallet()
 const sends = []
 const { browser, page } = await launch(w, (k, m) => { if (k === 'rpc' && /eth_sendTransaction/.test(m)) sends.push(m) })
 const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) process.exitCode = 1 }
 const body = () => page.locator('body').innerText()
 const qb = () => page.locator('#quickbet')
-const prices = async (id) => (await (await fetch(`${API}/api/book/markets/${id}`)).json()).buckets.map((b) => b.price)
-await page.goto(APP + '/market/1'); await page.waitForTimeout(8000)
+const VQ = process.env.VENUE ? '?venue=' + process.env.VENUE : ''   // VENUE=v2 runs the same flow on the book with token-backed offers
+const prices = async (id) => (await (await fetch(`${API}/api/book/markets/${id}${VQ}`)).json()).buckets.map((b) => b.price)
+await page.goto(APP + '/market/1' + VQ); await page.waitForTimeout(8000)
 ok(/Where will AAPL open/i.test(await body()), 'book market page renders')
 ok(/Peer to peer/i.test(await body()), 'labelled peer to peer')
 // terms for the book contract (wallet attested on the old contract only)
@@ -22,7 +23,7 @@ ok(!/Finish setup first/i.test(await body()), 'setup complete (terms signed on t
 await qb().scrollIntoViewIfNeeded(); await page.waitForTimeout(2500)
 await page.screenshot({ path: new URL('./out/b1-range.png', import.meta.url).pathname })
 let t = await qb().innerText()
-ok(/Pay \$/.test(t) && /Filled against other people's offers/.test(t), 'quote is built from peers\' offers: ' + (t.match(/Pay \$[^\n]*/) || [''])[0])
+ok(/Pay \$/.test(t) && /Your return comes from the offers you fill/.test(t), 'quote is built from peers\' offers: ' + (t.match(/Pay \$[^\n]*/) || [''])[0])
 const before = await prices(1)
 // bet
 const n0 = sends.length
@@ -68,4 +69,5 @@ ok(/Protect: confirmed/i.test(await body()), 'protection bought from peers')
 await page.waitForTimeout(6000)
 const sb = page.getByRole('button', { name: /sell everything/i })
 if (await sb.count()) { await sb.click(); await page.waitForFunction(() => /Sell: confirmed/i.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {}); ok(/Sell: confirmed/i.test(await body()), 'protection sold back') }
+await checkAttribution(ok)
 await page.unrouteAll({ behavior: 'ignoreErrors' }); await browser.close()

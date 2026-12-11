@@ -9,6 +9,7 @@ import { api } from '../lib/api'
 import { ENV_CHAIN_ID, ENV_RPC_URL } from '../lib/env'
 import { gapbookAbi, gaplineAbi } from '../lib/contracts'
 import { parseError } from '../lib/errors'
+import { DATA_SUFFIX } from '../lib/builder'
 import type { Address, Config } from '../lib/types'
 
 
@@ -177,7 +178,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const write = useCallback<Ctx['write']>(async ({ address, abi, functionName, args }) => {
     if (!walletClient || !publicClient || !account || !chain) throw new Error('Wallet not connected')
     const { request } = await publicClient.simulateContract({ address, abi, functionName, args: args as unknown[], account })
-    return walletClient.writeContract({ ...request, account, chain } as never)
+    return walletClient.writeContract({ ...request, account, chain, dataSuffix: DATA_SUFFIX } as never)
   }, [walletClient, publicClient, account, chain])
 
   const explorer = config && config.chainId !== 31337 ? config.explorer?.replace(/\/$/, '') ?? '' : ''
