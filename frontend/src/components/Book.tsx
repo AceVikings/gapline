@@ -302,7 +302,7 @@ export function MyOffers({ market: m, refresh }: { market: BookMarketDetail; ref
   const tx = useTx(refresh)
   const { data, reload } = useAsync(async () => (app.account ? api.bookOrders(app.account) : []), [app.account, app.version, m.orders.length], 0)
   // the indexer trails the chain by a few seconds: re-check shortly after anything you just did
-  useEffect(() => { const ids = [2000, 4000, 6500, 9500].map((ms) => setTimeout(reload, ms)); return () => ids.forEach(clearTimeout) }, [app.version])
+  useEffect(() => { const ids = [1200, 2400, 3800, 5500, 8000].map((ms) => setTimeout(reload, ms)); return () => ids.forEach(clearTimeout) }, [app.version])
   const mine = (data ?? []).filter((o) => o.marketId === m.id)
   if (!mine.length) return null
   return (

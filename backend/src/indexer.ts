@@ -38,7 +38,7 @@ export function startIndexer() {
       }
     } catch (e) { log('indexer', (e as Error).message.slice(0, 200)) } finally { running = false }
   }
-  setInterval(tick, 4000)
+  setInterval(tick, 1500)
   tick()
 }
 
