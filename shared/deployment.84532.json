@@ -7,10 +7,7 @@
   "pyth": "0xA2aa501b19aff244D90cc15a4Cf739D2725B5729",
   "shadow": "0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4",
   "usdc": "0x17437d5520211f089F8a0eb5EfB175e9049Ae997",
-  "gapbook": "0x1E3872a20Baa7c8998E844F5b5d541a6b035d94F",
-  "gapbookBlock": 70275910,
-  "gapbookV2": "0x62bE284E5a6BDf08570C6f7A81C1Fea888598f6d",
-  "gapbookV2Block": 70371094,
-  "tslaTest": "0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8",
-  "bookVersion": 2
+  "gapbook": "0x62bE284E5a6BDf08570C6f7A81C1Fea888598f6d",
+  "gapbookBlock": 70371094,
+  "tslaTest": "0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8"
 }

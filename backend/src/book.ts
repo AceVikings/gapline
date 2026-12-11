@@ -1,7 +1,7 @@
 // Peer-to-peer book: indexer handlers, market keeper, team market maker, and the read API.
 // Prices are set by posted orders and fills; the maker wallet only quotes around the crowd, it never pools anyone's money.
 import { parseEventLogs, type Hex } from 'viem'
-import { pub, walletFor, bk as bk1, bk2, orc, erc, dep, termsHash, ABI } from './chain.js'
+import { pub, walletFor, bk, orc, erc, dep, termsHash } from './chain.js'
 import { tokenCfg } from './tokenized.js'
 import { config } from './config.js'
 import { q as rawQ } from './db.js'
@@ -12,16 +12,11 @@ import { buildPrior, gapSigma } from './prior.js'
 import { roundKey, now, log, sleep } from './util.js'
 
 
-// Two book contracts run side by side: v1 (USDC-only offers) and v2 (adds token-backed "covered" offers). Each has its own tables.
-export interface Venue { name: 'v1' | 'v2'; p: string; bk: any; addr?: `0x${string}`; q: <T = any>(sql: string, params?: unknown[]) => Promise<T[]>; covered: boolean }
-const mkVenue = (name: 'v1' | 'v2', p: string, bk: any, addr: `0x${string}` | undefined, covered: boolean): Venue => ({
-  name, p, bk, addr, covered, q: (sql, params) => rawQ(sql.replaceAll('bk_', p), params),
-})
-export const V1 = mkVenue('v1', 'bk_', bk1, dep.gapbook, false)
-export const V2 = mkVenue('v2', 'v2_', bk2, dep.gapbookV2, true)
-export const venues = [V1, V2].filter((v) => v.addr)
-export const activeVenue = () => (dep.bookVersion === 2 && V2.addr ? V2 : V1)
-export const venueOf = (req: any) => (String(req?.query?.venue ?? '') === 'v2' && V2.addr ? V2 : String(req?.query?.venue ?? '') === 'v1' ? V1 : activeVenue())
+// One book contract: GapBookV2 (USDC offers and token-backed "covered" offers). The helper keeps table names in one place.
+export interface Venue { p: string; bk: any; addr?: `0x${string}`; q: <T = any>(sql: string, params?: unknown[]) => Promise<T[]>; covered: boolean }
+export const V2: Venue = { p: 'v2_', bk, addr: dep.gapbook, covered: true, q: (sql, params) => rawQ(sql.replaceAll('bk_', 'v2_'), params) }
+export const venues = [V2].filter((v) => v.addr)
+export const venueOf = (_req?: any) => V2
 
 const STATE = ['trading', 'settled', 'void'] as const
 const KIND = ['weekend', 'holiday', 'earnings', 'macro', 'overnight'] as const
@@ -101,8 +96,8 @@ export async function handleBook(v: Venue, e: any, ts: number) {
 
 // ---------------------------------------------------------------------------- keeper
 function bookKeeperTick(v: Venue): (() => Promise<void>) | null {
-  const q = v.q, bk = v.bk
-  if (!v.addr || !config.keeperKey) { log('book', `${v.name} keeper disabled`); return null }
+  const q = v.q
+  if (!v.addr || !config.keeperKey) { log('book', 'keeper disabled'); return null }
   const { client } = walletFor(config.keeperKey)
   const send = async (req: any) => {
     const hash = await client.writeContract(req)
@@ -133,7 +128,7 @@ function bookKeeperTick(v: Venue): (() => Promise<void>) | null {
                  on conflict(id) do update set prior=excluded.prior, sigma=excluded.sigma`,
           [id, s.ticker, s.stockId, kind, b.closeTime, b.openTime, ev.args.lastClose.toString(), s.scalePpm, t, hash, JSON.stringify(pr.prior), sigma])
         if (tk) await q('update bk_markets set coll_token=$2, mu_ppm=$3 where id=$1', [id, tk.address.toLowerCase(), tk.muPpm])
-        log('book', `${v.name} market #${id} ${s.ticker} ${b.kind}${tk ? ' (token-backed offers on)' : ''}`)
+        log('book', `market #${id} ${s.ticker} ${b.kind}${tk ? ' (token-backed offers on)' : ''}`)
       } catch (e) { log('book', `create ${s.ticker}`, (e as Error).message.slice(0, 140)) }
     }
     const live = await q<any>('select id,ticker,stock_id,open_time,mu_ppm from bk_markets where state=0')
@@ -164,7 +159,7 @@ function bookKeeperTick(v: Venue): (() => Promise<void>) | null {
 const TICK = 10 // price grid in 1/10000 of $1 the maker uses
 
 function makerTick(v: Venue): (() => Promise<void>) | null {
-  const q = v.q, bk = v.bk
+  const q = v.q
   if (!v.addr || !config.makerKey) { log('maker', 'market maker disabled (no MAKER_KEY)'); return null }
   const { account, client } = walletFor(config.makerKey)
   const me = account.address.toLowerCase()

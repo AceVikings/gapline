@@ -15,21 +15,21 @@ const A = await newWallet()
 process.env.WALLET_FILE = process.env.WALLET_B || here('./.walletB.json')
 const B = await newWallet()
 const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) process.exitCode = 1; return c }
-const cfg = await (await fetch(`${API}/api/config?venue=v2`)).json()
+const cfg = await (await fetch(`${API}/api/config`)).json()
 const book = cfg.contracts.gapbook, token = cfg.contracts.covered.token, usdc = cfg.contracts.usdc
-const mk = (await (await fetch(`${API}/api/book/markets?venue=v2`)).json()).find((m) => m.ticker === 'TSLA')
+const mk = (await (await fetch(`${API}/api/book/markets`)).json()).find((m) => m.ticker === 'TSLA')
 const MID = Number(process.env.MARKET || mk.id)
 const phase = process.env.PHASE || '1'
 const erc = parseAbi(['function balanceOf(address) view returns (uint256)', 'function approve(address,uint256) returns (bool)', 'function faucet()'])
 const bookAbi = parseAbi(['function attest(bytes32)', 'function buy(uint256,uint256[],uint256[],uint256,uint256) returns (uint256)', 'function attestedAt(address) view returns (uint256)'])
 const tokBal = (a) => pub.readContract({ address: token, abi: erc, functionName: 'balanceOf', args: [a] })
 const usdcBal = (a) => pub.readContract({ address: usdc, abi: erc, functionName: 'balanceOf', args: [a] })
-const orders = async () => (await (await fetch(`${API}/api/book/markets/${MID}?venue=v2`)).json())
+const orders = async () => (await (await fetch(`${API}/api/book/markets/${MID}`)).json())
 
 const sendsA = []
 const open = async (w, sends) => {
   const l = await launch(w, (k, m) => { if (k === 'rpc' && /eth_sendTransaction/.test(m)) sends?.push(m) })
-  await l.page.goto(`${APP}/market/${MID}?venue=v2`); await l.page.waitForTimeout(9000)
+  await l.page.goto(`${APP}/market/${MID}`); await l.page.waitForTimeout(9000)
   return l
 }
 const text = (p) => p.locator('body').innerText()

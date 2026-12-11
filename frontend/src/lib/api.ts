@@ -11,11 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-// `?venue=v2` on any page opens the token-backed-offers book for this browser tab (used to test it before it is the default)
-const venue = () => { try { return sessionStorage.getItem('venue') } catch { return null } }
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const v = venue()
-  if (v && (path.startsWith('/api/book') || path.startsWith('/api/config'))) path += (path.includes('?') ? '&' : '?') + 'venue=' + v
   let res: Response
   try {
     res = await fetch(API_URL + path, init)

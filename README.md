@@ -36,7 +36,8 @@ Every weeknight, weekend and holiday, a stock cannot trade but its price keeps b
 ## Contracts (Base Sepolia, chain 84532)
 | Contract | Address |
 |---|---|
-| GapBook (peer-to-peer venue) | [`0x1E3872a20Baa7c8998E844F5b5d541a6b035d94F`](https://sepolia.basescan.org/address/0x1E3872a20Baa7c8998E844F5b5d541a6b035d94F) |
+| GapBook (peer-to-peer venue, with token-backed offers) | [`0x62bE284E5a6BDf08570C6f7A81C1Fea888598f6d`](https://sepolia.basescan.org/address/0x62bE284E5a6BDf08570C6f7A81C1Fea888598f6d) |
+| TSLAc (test token for token-backed offers) | [`0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8`](https://sepolia.basescan.org/address/0x5037b0BD5d4F92Ce568aAeb60810604E06EBeBD8) |
 | GapOracle | [`0xf08d7896509D53f686158F906CAF92567Eec35b0`](https://sepolia.basescan.org/address/0xf08d7896509D53f686158F906CAF92567Eec35b0) |
 | Gapline (LMSR venue, fallback) | [`0x3f54f05eE8e0700D71B2f903f35B1e5f9d5E8497`](https://sepolia.basescan.org/address/0x3f54f05eE8e0700D71B2f903f35B1e5f9d5E8497) |
 | ShadowPrice | [`0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4`](https://sepolia.basescan.org/address/0xF8c5fa8fE27baD5De600Cdf1BecAfE1335EA6Ee4) |
@@ -50,11 +51,14 @@ Source in [`contracts/src`](contracts/src), ABIs in [`shared/abi`](shared/abi), 
  keeper ──creates markets from final closes, settles──▶ GapBook ◀──post / take offers── people, market-maker wallet
  indexer ──events──▶ Postgres ──▶ API ──▶ React app (reads prices from the book, sends transactions straight to the contracts)
 ```
-- `contracts/` Foundry. `GapBook` (peer-to-peer venue), `GapOracle`, `ShadowPrice`, `Gapline` (LMSR venue kept as a fallback at `/lmsr/:id`), 23 tests.
+- `contracts/` Foundry. `GapBookV2` (the peer-to-peer venue; contract name, shown as GapBook above), `GapOracle`, `ShadowPrice`, `Gapline` (LMSR venue kept as a fallback at `/lmsr/:id`), 34 tests.
 - `backend/` Node/TypeScript. Keeper, resolvers, indexer, the team market-maker, REST API.
 - `frontend/` Vite, React, Tailwind, wagmi + RainbowKit.
 - `e2e/` Browser test of the full flow on the live app.
 - `docs/` [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md).
+
+## Token-backed offers (hold the stock, sell the upside)
+Whoever bets *against* a price range can lock **tokenized stock instead of USDC**. Buyers still pay USDC; a winning share redeems a USDC part plus a token part worth exactly $1 at the open. On a market page, **"What should I do with my TSLAc tonight?"** builds **Protect** (cover below a floor), **Earn** (sell ranges above a cap, backed by your tokens) or **Collar** (both) from your holding. Maths, edge cases and tests: [docs/COVERED.md](docs/COVERED.md). **Disclosure:** Coinbase's tokens live on Base mainnet and our contracts on Base Sepolia, so offers use a clearly labelled **test token, "TSLAc (test)"**, with a faucet in the app. Real tokens could be wired in by address later after checking their transfer rules.
 
 ## Tokenized stocks
 Each market page reads the Coinbase tokenized version of its stock from **Base mainnet** where one exists: the token record (contract, supply, share multiplier) from Coinbase's public Tokenized Stocks API, the live **Chainlink NAV feed** price (which updates in pre-market, so it shows how the stock is trading while the market is closed, next to the crowd's expected open), and the connected wallet's balance. A holder can press **Cover my TSLAc for tonight** to size Protect tonight to their holding. Today only TSLAc exists among our five stocks (AAPL, MSFT, NVDA and AMZN have no tokenized version in the API yet). The market itself trades test USDC on Base Sepolia and settles on the stock's official open; Gapline does not hold or trade the tokens. See `backend/src/tokenized.ts` and `frontend/src/components/TokenizedCard.tsx`.
@@ -73,7 +77,7 @@ A share pays $1 if its range wins, so if you fill offers at 40¢ a win returns 2
 
 ## Run it
 ```
-cd contracts && forge test                       # 23 tests
+cd contracts && forge test                       # 34 tests
 cd backend  && npm ci && npm run typecheck       # needs DATABASE_URL, KEEPER_KEY, MAKER_KEY, RESOLVER_KEYS, data-source keys to run
 cd frontend && npm ci && npm run build           # VITE_API_URL, VITE_CHAIN_ID=84532
 cd e2e && npm i && npm test                      # browser test on the live app

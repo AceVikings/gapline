@@ -51,7 +51,7 @@ export default function App() {
             {!config.geo.allowed && <Blocked />}
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/market/:id" element={config.contracts.gapbook ? <BookMarket /> : <Market />} />
+              <Route path="/market/:id" element={<BookMarket />} />
               <Route path="/lmsr/:id" element={<Market />} />
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/vaults" element={<Vaults />} />
